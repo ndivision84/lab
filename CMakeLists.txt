@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.20)
+project(lab LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(APPLE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
+    set(CMAKE_OSX_ARCHITECTURES "x86_64" CACHE STRING "Target architecture")
+endif()
+
+find_package(SDL3 REQUIRED CONFIG)
+
+add_executable(lab src/main.cpp)
+target_link_libraries(lab PRIVATE SDL3::SDL3)
