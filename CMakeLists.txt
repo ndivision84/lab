@@ -14,3 +14,4 @@ find_package(SDL3 REQUIRED CONFIG)
 
 add_executable(lab src/main.cpp)
 target_link_libraries(lab PRIVATE SDL3::SDL3)
+target_sources(lab PRIVATE src/levels/level01.cpp src/levels/level_registry.cpp)

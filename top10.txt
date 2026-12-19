@@ -1,0 +1,3 @@
+Bad 1 486 808 Sasha
+Bad 1 549 1038 Sasha
+Bad 1 -1 1236 Sasha1
