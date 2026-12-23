@@ -85,6 +85,9 @@ private:
     void genRecursiveSubdivision();
     void subdivide(int c0, int r0, int c1, int r1);
     void genCellularAutomata();
+    void genEller();
+    void genBinaryTree();
+    void genHuntAndKill();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -137,6 +140,9 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 9: genConcentricRings(); break;
         case 10: genRecursiveSubdivision(); break;
         case 11: genCellularAutomata(); break;
+        case 12: genEller(); break;
+        case 13: genBinaryTree(); break;
+        case 14: genHuntAndKill(); break;
         default: genDFS(); break;
     }
 
@@ -640,6 +646,165 @@ inline void Maze::genCellularAutomata() {
             wall_[nr][cc] = false;
             rr = nr;
         }
+    }
+}
+
+inline void Maze::genEller() {
+    const int W = (COLS - 1) / 2;
+    const int H = (ROWS - 1) / 2;
+
+    for (int r = 0; r < ROWS; r++)
+        for (int c = 0; c < COLS; c++)
+            if ((r & 1) && (c & 1)) wall_[r][c] = false;
+
+    int parent[W * H];
+    for (int i = 0; i < W * H; i++) parent[i] = i;
+    auto find = [&](int x) {
+        while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+        return x;
+    };
+    auto unite = [&](int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra != rb) parent[ra] = rb;
+    };
+
+    for (int r = 0; r < H; r++) {
+        int sy = 2 * r + 1;
+        if (r < H - 1) {
+            for (int c = 0; c < W - 1; c++) {
+                int a = r * W + c;
+                int b = r * W + c + 1;
+                if (find(a) != find(b) && (rng() % 100) < 50) {
+                    unite(a, b);
+                    wall_[sy][2 * c + 2] = false;
+                }
+            }
+            bool connected_down[64];
+            for (int c = 0; c < W; c++) connected_down[c] = false;
+
+            for (int c = 0; c < W; c++) {
+                if ((rng() % 100) < 30) {
+                    wall_[sy + 1][2 * c + 1] = false;
+                    connected_down[c] = true;
+                    unite(r * W + c, (r + 1) * W + c);
+                }
+            }
+            for (int c = 0; c < W; c++) {
+                int g = find(r * W + c);
+                bool has_down = false;
+                for (int cc = 0; cc < W; cc++) {
+                    if (find(r * W + cc) == g && connected_down[cc]) {
+                        has_down = true;
+                        break;
+                    }
+                }
+                if (!has_down) {
+                    int candidates[64], cn = 0;
+                    for (int cc = 0; cc < W; cc++)
+                        if (find(r * W + cc) == g) candidates[cn++] = cc;
+                    int pick = candidates[(int)(rng() % (unsigned)cn)];
+                    wall_[sy + 1][2 * pick + 1] = false;
+                    connected_down[pick] = true;
+                    unite(r * W + pick, (r + 1) * W + pick);
+                }
+            }
+        } else {
+            for (int c = 0; c < W - 1; c++) {
+                int a = r * W + c;
+                int b = r * W + c + 1;
+                if (find(a) != find(b)) {
+                    unite(a, b);
+                    wall_[sy][2 * c + 2] = false;
+                }
+            }
+        }
+    }
+}
+
+inline void Maze::genBinaryTree() {
+    for (int r = 0; r < ROWS; r++)
+        for (int c = 0; c < COLS; c++)
+            if ((r & 1) && (c & 1)) wall_[r][c] = false;
+
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            bool can_north = (r > 1);
+            bool can_west  = (c > 1);
+            if (!can_north && !can_west) continue;
+
+            bool pick_north;
+            if (!can_north) pick_north = false;
+            else if (!can_west) pick_north = true;
+            else pick_north = (rng() & 1u) != 0;
+
+            if (pick_north) wall_[r - 1][c] = false;
+            else            wall_[r][c - 1] = false;
+        }
+    }
+}
+
+inline void Maze::genHuntAndKill() {
+    for (int r = 0; r < ROWS; r++)
+        for (int c = 0; c < COLS; c++)
+            if ((r & 1) && (c & 1)) wall_[r][c] = false;
+
+    const int W = (COLS - 1) / 2;
+    const int H = (ROWS - 1) / 2;
+    bool visited[64][64] = {};
+
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    int cur_c = 2 * (int)(rng() % (unsigned)W) + 1;
+    int cur_r = 2 * (int)(rng() % (unsigned)H) + 1;
+    visited[cur_r / 2][cur_c / 2] = true;
+
+    int total = W * H;
+    int count = 1;
+
+    while (count < total) {
+        bool moved = false;
+        int dirs[4] = {0, 1, 2, 3};
+        for (int i = 3; i > 0; i--) {
+            int j = (int)(rng() % (unsigned)(i + 1));
+            int t = dirs[i]; dirs[i] = dirs[j]; dirs[j] = t;
+        }
+        for (int k = 0; k < 4; k++) {
+            int d = dirs[k];
+            int nc = cur_c + dc[d], nr = cur_r + dr[d];
+            if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
+            if (visited[nr / 2][nc / 2]) continue;
+            wall_[(cur_r + nr) / 2][(cur_c + nc) / 2] = false;
+            visited[nr / 2][nc / 2] = true;
+            count++;
+            cur_c = nc; cur_r = nr;
+            moved = true;
+            break;
+        }
+        if (moved) continue;
+
+        bool found = false;
+        for (int r = 0; r < H && !found; r++) {
+            for (int c = 0; c < W && !found; c++) {
+                if (visited[r][c]) continue;
+                int sc = 2 * c + 1, sr = 2 * r + 1;
+                int nn[4], nnc = 0;
+                for (int k = 0; k < 4; k++) {
+                    int nc = sc + dc[k], nr = sr + dr[k];
+                    if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
+                    if (visited[nr / 2][nc / 2]) nn[nnc++] = k;
+                }
+                if (nnc == 0) continue;
+                int k = nn[(int)(rng() % (unsigned)nnc)];
+                int nc = sc + dc[k], nr = sr + dr[k];
+                wall_[(sr + nr) / 2][(sc + nc) / 2] = false;
+                visited[r][c] = true;
+                count++;
+                cur_c = sc; cur_r = sr;
+                found = true;
+            }
+        }
+        if (!found) break;
     }
 }
 
