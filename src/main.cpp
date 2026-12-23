@@ -24,7 +24,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.12.0";
+constexpr const char* kVersion      = "0.13.0";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;

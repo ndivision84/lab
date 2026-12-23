@@ -72,6 +72,11 @@ private:
     }
 
     void addLoops(int count);
+    void genDFS();
+    void genPrim();
+    void genKruskal();
+    void genSidewinder();
+    void genGrowingTree();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -112,6 +117,23 @@ inline void Maze::generate(const LevelSpec& spec) {
     player_col_ = start_col_;
     player_row_ = start_row_;
 
+    switch (spec.algo) {
+        case 1: genPrim(); break;
+        case 2: genKruskal(); break;
+        case 3: genSidewinder(); break;
+        case 4: genGrowingTree(); break;
+        default: genDFS(); break;
+    }
+
+    for (int c = 0; c < COLS; c++) { wall_[0][c] = true; wall_[ROWS - 1][c] = true; }
+    for (int r = 0; r < ROWS; r++) { wall_[r][0] = true; wall_[r][COLS - 1] = true; }
+
+    addLoops(loops_);
+    placeKeyAndExit();
+    placeArtifacts();
+    computeOptimal();
+}
+inline void Maze::genDFS() {
     struct Cell { int c, r; };
     Cell stack[1024];
     int sp = 0;
@@ -143,14 +165,140 @@ inline void Maze::generate(const LevelSpec& spec) {
         }
         if (!moved) sp--;
     }
+}
 
-    for (int c = 0; c < COLS; c++) { wall_[0][c] = true; wall_[ROWS - 1][c] = true; }
-    for (int r = 0; r < ROWS; r++) { wall_[r][0] = true; wall_[r][COLS - 1] = true; }
+inline void Maze::genPrim() {
+    bool in_maze[ROWS][COLS] = {};
+    struct Edge { int c1, r1, c2, r2; };
+    Edge frontier[ROWS * COLS];
+    int fn = 0;
 
-    addLoops(loops_);
-    placeKeyAndExit();
-    placeArtifacts();
-    computeOptimal();
+    in_maze[start_row_][start_col_] = true;
+    wall_[start_row_][start_col_] = false;
+
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    auto addFrontier = [&](int c, int r) {
+        for (int k = 0; k < 4; k++) {
+            int nc = c + dc[k], nr = r + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && !in_maze[nr][nc]) {
+                frontier[fn++] = {c, r, nc, nr};
+            }
+        }
+    };
+    addFrontier(start_col_, start_row_);
+
+    while (fn > 0) {
+        int idx = (int)(rng() % (unsigned)fn);
+        Edge e = frontier[idx];
+        frontier[idx] = frontier[--fn];
+        if (in_maze[e.r2][e.c2]) continue;
+        in_maze[e.r2][e.c2] = true;
+        wall_[e.r2][e.c2] = false;
+        wall_[(e.r1 + e.r2) / 2][(e.c1 + e.c2) / 2] = false;
+        addFrontier(e.c2, e.r2);
+    }
+}
+
+inline void Maze::genKruskal() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+
+    struct Wall { int c, r; };
+    Wall walls[ROWS * COLS];
+    int wn = 0;
+    for (int r = 1; r < ROWS - 1; r++) {
+        for (int c = 1; c < COLS - 1; c++) {
+            if (!wall_[r][c]) continue;
+            bool horiz = (r % 2 == 0 && c % 2 == 1);
+            bool vert  = (r % 2 == 1 && c % 2 == 0);
+            if (horiz || vert) walls[wn++] = {c, r};
+        }
+    }
+    for (int i = wn - 1; i > 0; i--) {
+        int j = (int)(rng() % (unsigned)(i + 1));
+        Wall t = walls[i]; walls[i] = walls[j]; walls[j] = t;
+    }
+
+    int W = COLS / 2, H = ROWS / 2;
+    int parent[W * H];
+    for (int i = 0; i < W * H; i++) parent[i] = i;
+    auto find = [&](int x) {
+        while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+        return x;
+    };
+    for (int i = 0; i < wn; i++) {
+        int c = walls[i].c, r = walls[i].r;
+        int c1, r1, c2, r2;
+        if (r % 2 == 0) { c1 = c; r1 = r - 1; c2 = c; r2 = r + 1; }
+        else            { c1 = c - 1; r1 = r; c2 = c + 1; r2 = r; }
+        int a = (r1 / 2) * W + (c1 / 2);
+        int b = (r2 / 2) * W + (c2 / 2);
+        int ra = find(a), rb = find(b);
+        if (ra != rb) { parent[ra] = rb; wall_[r][c] = false; }
+    }
+}
+
+inline void Maze::genSidewinder() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        int run_start = 1;
+        bool at_north = (r == 1);
+        for (int c = 1; c < COLS - 1; c += 2) {
+            bool at_east = (c + 2 >= COLS - 1);
+            bool carve_east = false;
+            if (!at_east) {
+                carve_east = at_north ? true : ((rng() & 1u) == 0);
+            }
+            if (carve_east) {
+                wall_[r][c + 1] = false;
+            } else {
+                int run_len = (c - run_start) / 2 + 1;
+                int pick = run_start + 2 * (int)(rng() % (unsigned)run_len);
+                if (!at_north) wall_[r - 1][pick] = false;
+                run_start = c + 2;
+            }
+        }
+    }
+}
+
+inline void Maze::genGrowingTree() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+
+    struct Cell { int c, r; };
+    Cell active[COLS * ROWS];
+    int an = 0;
+    bool in_maze[ROWS][COLS] = {};
+
+    in_maze[start_row_][start_col_] = true;
+    active[an++] = {start_col_, start_row_};
+
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    while (an > 0) {
+        int idx = (int)(rng() % (unsigned)an);
+        Cell cur = active[idx];
+        int nbrs[4]; int nn = 0;
+        for (int k = 0; k < 4; k++) {
+            int nc = cur.c + dc[k], nr = cur.r + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && !in_maze[nr][nc])
+                nbrs[nn++] = k;
+        }
+        if (nn == 0) { active[idx] = active[--an]; continue; }
+        int k = nbrs[(int)(rng() % (unsigned)nn)];
+        int nc = cur.c + dc[k], nr = cur.r + dr[k];
+        in_maze[nr][nc] = true;
+        wall_[(cur.r + nr) / 2][(cur.c + nc) / 2] = false;
+        active[an++] = {nc, nr};
+    }
 }
 
 inline void Maze::addLoops(int count) {

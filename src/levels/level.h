@@ -34,6 +34,10 @@ struct LevelSpec {
 LevelSpec makeLevel01();
 LevelSpec makeLevel02();
 LevelSpec makeLevel03();
+LevelSpec makeLevel04();
+LevelSpec makeLevel05();
+LevelSpec makeLevel06();
+LevelSpec makeLevel07();
 LevelSpec makeLevel55();
 LevelSpec makeLevelStub(int id);
 LevelSpec makeLevel(int id);
