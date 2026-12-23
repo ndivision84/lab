@@ -19,5 +19,9 @@ LevelSpec makeLevel55() {
     s.art_colors[2] = TextRenderer::BRIGHT_RED;
     s.art_colors[3] = TextRenderer::BRIGHT_MAGENTA;
     s.art_colors[4] = TextRenderer::WHITE;
+    s.algo = 0;
+    s.algo_name = "Recursive Backtracking (DFS)";
+    s.algo_desc = "Depth-first search produces a spanning tree; 6 random walls are removed to add loops and shortcuts.";
+    s.algo_formula = "E = T + R_6,  T = DFS_tree(V),  |R_6| = 6";
     return s;
 }

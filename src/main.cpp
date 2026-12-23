@@ -24,7 +24,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.11.0";
+constexpr const char* kVersion      = "0.12.0";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -65,6 +65,7 @@ struct AppState {
     GameState     state    = GameState::TITLE;
     GameState     state_before_dialog = GameState::PLAYING;
     bool          show_top10 = false;
+    bool          show_info = false;
     int           level    = 1;
     int           selected_level = 1;
     int           map_cursor_level = 1;
@@ -552,6 +553,101 @@ void drawIntro(AppState* st) {
     st->text.endFrame();
 }
 
+int printWrapped(TextRenderer& tr, int x, int y, int max_w, const char* text, uint8_t color) {
+    if (!text || !*text) return y;
+    std::string line, word;
+    const char* p = text;
+    int cy = y;
+    while (*p) {
+        if (*p == ' ' || *p == '\n') {
+            if (!word.empty()) {
+                if ((int)line.size() + (line.empty() ? 0 : 1) + (int)word.size() > max_w) {
+                    if (!line.empty()) { tr.print(x, cy, line.c_str(), color); cy++; }
+                    line = word;
+                } else {
+                    if (!line.empty()) line += " ";
+                    line += word;
+                }
+                word.clear();
+            }
+            if (*p == '\n' && !line.empty()) {
+                tr.print(x, cy, line.c_str(), color);
+                cy++;
+                line.clear();
+            }
+        } else {
+            word += *p;
+        }
+        p++;
+    }
+    if (!word.empty()) {
+        if ((int)line.size() + (line.empty() ? 0 : 1) + (int)word.size() > max_w) {
+            if (!line.empty()) { tr.print(x, cy, line.c_str(), color); cy++; }
+            line = word;
+        } else {
+            if (!line.empty()) line += " ";
+            line += word;
+        }
+    }
+    if (!line.empty()) {
+        tr.print(x, cy, line.c_str(), color);
+        cy++;
+    }
+    return cy;
+}
+
+void drawInfoOverlay(AppState* st) {
+    const int X0 = 2, X1 = 77;
+    const int Y0 = 8, Y1 = 33;
+
+    for (int r = Y0; r <= Y1; r++)
+        for (int c = X0; c <= X1; c++)
+            st->text.fillCell(c, r, TextRenderer::BLACK);
+
+    for (int c = X0; c <= X1; c++) {
+        uint8_t mt = (c == X0) ? (2|4) : (c == X1) ? (2|8) : (4|8);
+        uint8_t mb = (c == X0) ? (1|4) : (c == X1) ? (1|8) : (4|8);
+        st->text.putBox(c, Y0, mt, TextRenderer::BRIGHT_CYAN);
+        st->text.putBox(c, Y1, mb, TextRenderer::BRIGHT_CYAN);
+    }
+    for (int r = Y0 + 1; r < Y1; r++) {
+        st->text.putBox(X0, r, 1|2, TextRenderer::BRIGHT_CYAN);
+        st->text.putBox(X1, r, 1|2, TextRenderer::BRIGHT_CYAN);
+    }
+
+    const char* title = " ALGORITHM INFO ";
+    int tw = (int)std::strlen(title);
+    st->text.print(X0 + (X1 - X0 - tw) / 2, Y0, title, TextRenderer::YELLOW);
+
+    const LevelSpec& sp = st->level_spec;
+    int x = X0 + 3;
+    int w = X1 - X0 - 6;
+    int y = Y0 + 2;
+
+    char buf[256];
+    std::snprintf(buf, sizeof(buf), "Level %d: %s", st->level, sp.name.c_str());
+    st->text.print(x, y, buf, TextRenderer::WHITE);
+    y += 2;
+
+    std::snprintf(buf, sizeof(buf), "Algorithm: %s", sp.algo_name.c_str());
+    st->text.print(x, y, buf, TextRenderer::BRIGHT_GREEN);
+    y += 2;
+
+    st->text.print(x, y, "Description:", TextRenderer::YELLOW);
+    y++;
+    y = printWrapped(st->text, x, y, w, sp.algo_desc.c_str(), TextRenderer::WHITE);
+    y++;
+
+    if (!sp.algo_formula.empty()) {
+        st->text.print(x, y, "Formula:", TextRenderer::YELLOW);
+        y++;
+        y = printWrapped(st->text, x, y, w, sp.algo_formula.c_str(), TextRenderer::BRIGHT_CYAN);
+    }
+
+    const char* footer = "[i] or [ESC] to close";
+    st->text.print(X0 + (X1 - X0 - (int)std::strlen(footer)) / 2, Y1 - 1, footer, TextRenderer::DARK_GRAY);
+}
+
 void drawPlaying(AppState* st) {
     st->text.beginFrame();
     st->maze.render(st->text);
@@ -566,7 +662,7 @@ void drawPlaying(AppState* st) {
 
     char hud[81];
     std::snprintf(hud, sizeof(hud),
-                  "L%d:%-10.10s A:%d/%d K:%c S:%d(%d) T:%s",
+                  "L%d:%-10.10s A:%d/%d K:%c S:%d(%d) T:%s i:Info",
                   st->level, st->level_spec.name.c_str(),
                   st->maze.artifactsCollected(), st->maze.artifactsTotal(),
                   st->maze.isKeyActive() ? 'Y' : (st->maze.hasKey() ? 'I' : 'N'),
@@ -575,6 +671,7 @@ void drawPlaying(AppState* st) {
     st->text.print(0, 0, hud, TextRenderer::WHITE);
 
     if (st->show_top10) drawTopOverlay(st->text, st->top10);
+    if (st->show_info) drawInfoOverlay(st);
     st->text.endFrame();
 }
 
@@ -767,6 +864,11 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
     if (state->show_top10) {
         if (key == SDLK_T || key == SDLK_ESCAPE || key == SDLK_RETURN || key == SDLK_KP_ENTER)
             state->show_top10 = false;
+        return SDL_APP_CONTINUE;
+    }
+
+    if (state->show_info) {
+        if (key == SDLK_I || key == SDLK_ESCAPE) state->show_info = false;
         return SDL_APP_CONTINUE;
     }
 

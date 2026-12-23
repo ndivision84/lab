@@ -11,6 +11,10 @@ struct LevelSpec {
     int         loops = 0;
     bool        training = false;
     bool        stub = false;
+    int         algo = 0;
+    std::string algo_name = "Recursive Backtracking (DFS)";
+    std::string algo_desc = "Depth-first search + K random loops.";
+    std::string algo_formula = "E = DFS_tree(V) + R_K";
     uint32_t    seed_base = 0xCAFEBABEu;
 
     uint8_t wall_color   = TextRenderer::DARK_GRAY;
