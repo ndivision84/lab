@@ -77,6 +77,10 @@ private:
     void genKruskal();
     void genSidewinder();
     void genGrowingTree();
+    void genAldousBroder();
+    void genWilson();
+    void genBraid();
+    void genRooms();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -122,6 +126,10 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 2: genKruskal(); break;
         case 3: genSidewinder(); break;
         case 4: genGrowingTree(); break;
+        case 5: genAldousBroder(); break;
+        case 6: genWilson(); break;
+        case 7: genBraid(); break;
+        case 8: genRooms(); break;
         default: genDFS(); break;
     }
 
@@ -298,6 +306,155 @@ inline void Maze::genGrowingTree() {
         in_maze[nr][nc] = true;
         wall_[(cur.r + nr) / 2][(cur.c + nc) / 2] = false;
         active[an++] = {nc, nr};
+    }
+}
+
+inline void Maze::genAldousBroder() {
+    bool visited[ROWS][COLS] = {};
+    int c = start_col_, r = start_row_;
+    visited[r][c] = true;
+    wall_[r][c] = false;
+
+    int total = ((COLS - 1) / 2) * ((ROWS - 1) / 2);
+    int count = 1;
+
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    while (count < total) {
+        int k = (int)(rng() % 4);
+        int nc = c + dc[k], nr = r + dr[k];
+        if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
+        if (!visited[nr][nc]) {
+            visited[nr][nc] = true;
+            wall_[(r + nr) / 2][(c + nc) / 2] = false;
+            wall_[nr][nc] = false;
+            count++;
+        }
+        c = nc; r = nr;
+    }
+}
+
+inline void Maze::genWilson() {
+    bool in_tree[ROWS][COLS] = {};
+    in_tree[start_row_][start_col_] = true;
+    wall_[start_row_][start_col_] = false;
+
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    int total = ((COLS - 1) / 2) * ((ROWS - 1) / 2);
+    int placed = 1;
+
+    for (int sr = 1; sr < ROWS - 1 && placed < total; sr += 2) {
+        for (int sc = 1; sc < COLS - 1 && placed < total; sc += 2) {
+            if (in_tree[sr][sc]) continue;
+
+            int pc[COLS * ROWS], pr[COLS * ROWS];
+            int pn = 0;
+            int c = sc, r = sr;
+
+            while (!in_tree[r][c]) {
+                int found = -1;
+                for (int i = 0; i < pn; i++) {
+                    if (pc[i] == c && pr[i] == r) { found = i; break; }
+                }
+                if (found >= 0) {
+                    pn = found + 1;
+                } else {
+                    pc[pn] = c; pr[pn] = r; pn++;
+                }
+                int k = (int)(rng() % 4);
+                int nc = c + dc[k], nr = r + dr[k];
+                if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
+                c = nc; r = nr;
+            }
+
+            wall_[(r + pr[pn - 1]) / 2][(c + pc[pn - 1]) / 2] = false;
+            for (int i = pn - 1; i >= 0; i--) {
+                if (!in_tree[pr[i]][pc[i]]) {
+                    in_tree[pr[i]][pc[i]] = true;
+                    wall_[pr[i]][pc[i]] = false;
+                    placed++;
+                }
+                if (i > 0) {
+                    wall_[(pr[i - 1] + pr[i]) / 2][(pc[i - 1] + pc[i]) / 2] = false;
+                }
+            }
+        }
+    }
+}
+
+inline void Maze::genBraid() {
+    genDFS();
+
+    for (int iter = 0; iter < 12; iter++) {
+        int dead_c[COLS * ROWS / 4], dead_r[COLS * ROWS / 4], dn = 0;
+        for (int r = 1; r < ROWS - 1; r += 2) {
+            for (int c = 1; c < COLS - 1; c += 2) {
+                if (wall_[r][c]) continue;
+                int deg = 0;
+                if (r - 2 >= 1 && !wall_[r - 2][c]) deg++;
+                if (r + 2 <= ROWS - 2 && !wall_[r + 2][c]) deg++;
+                if (c - 2 >= 1 && !wall_[r][c - 2]) deg++;
+                if (c + 2 <= COLS - 2 && !wall_[r][c + 2]) deg++;
+                if (deg == 1) { dead_c[dn] = c; dead_r[dn] = r; dn++; }
+            }
+        }
+        if (dn == 0) break;
+
+        for (int i = 0; i < dn; i++) {
+            int c = dead_c[i], r = dead_r[i];
+            int cand[4], cn = 0;
+            if (r - 2 >= 1 && wall_[r - 2][c] && wall_[r - 1][c]) cand[cn++] = 0;
+            if (r + 2 <= ROWS - 2 && wall_[r + 2][c] && wall_[r + 1][c]) cand[cn++] = 1;
+            if (c - 2 >= 1 && wall_[r][c - 2] && wall_[r][c - 1]) cand[cn++] = 2;
+            if (c + 2 <= COLS - 2 && wall_[r][c + 2] && wall_[r][c + 1]) cand[cn++] = 3;
+            if (cn == 0) continue;
+            int k = cand[(int)(rng() % (unsigned)cn)];
+            if (k == 0) { wall_[r - 1][c] = false; wall_[r - 2][c] = false; }
+            else if (k == 1) { wall_[r + 1][c] = false; wall_[r + 2][c] = false; }
+            else if (k == 2) { wall_[r][c - 1] = false; wall_[r][c - 2] = false; }
+            else if (k == 3) { wall_[r][c + 1] = false; wall_[r][c + 2] = false; }
+        }
+    }
+}
+
+inline void Maze::genRooms() {
+    genKruskal();
+
+    const int N_ROOMS = 5;
+    int room_c[8], room_r[8], room_w[8], room_h[8];
+    int placed = 0;
+
+    for (int attempt = 0; attempt < 300 && placed < N_ROOMS; attempt++) {
+        int w = 3 + 2 * (int)(rng() % 2);
+        int h = 3 + 2 * (int)(rng() % 2);
+        int cx_max = (COLS - 2 - w) / 2;
+        int cy_max = (ROWS - 2 - h) / 2;
+        if (cx_max <= 0 || cy_max <= 0) continue;
+        int cx = 1 + 2 * (int)(rng() % (unsigned)cx_max);
+        int cy = 1 + 2 * (int)(rng() % (unsigned)cy_max);
+
+        bool overlap = false;
+        for (int i = 0; i < placed; i++) {
+            if (cx < room_c[i] + room_w[i] + 2 && cx + w + 2 > room_c[i] &&
+                cy < room_r[i] + room_h[i] + 2 && cy + h + 2 > room_r[i]) {
+                overlap = true; break;
+            }
+        }
+        if (overlap) continue;
+        room_c[placed] = cx; room_r[placed] = cy;
+        room_w[placed] = w; room_h[placed] = h;
+        placed++;
+    }
+
+    for (int i = 0; i < placed; i++) {
+        for (int r = room_r[i]; r < room_r[i] + room_h[i]; r++) {
+            for (int c = room_c[i]; c < room_c[i] + room_w[i]; c++) {
+                wall_[r][c] = false;
+            }
+        }
     }
 }
 

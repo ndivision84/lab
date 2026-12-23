@@ -9,6 +9,10 @@ LevelSpec makeLevel(int id) {
     if (id == 5) return makeLevel05();
     if (id == 6) return makeLevel06();
     if (id == 7) return makeLevel07();
+    if (id == 8) return makeLevel08();
+    if (id == 9) return makeLevel09();
+    if (id == 10) return makeLevel10();
+    if (id == 11) return makeLevel11();
     if (id == 55) return makeLevel55();
 
         return makeLevelStub(id);
