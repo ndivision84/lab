@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
 
 class Maze {
 public:
@@ -88,6 +89,10 @@ private:
     void genEller();
     void genBinaryTree();
     void genHuntAndKill();
+    void genPartialBraid();
+    void genWeighted();
+    void genFractal();
+    void fractalSubdivide(int c0, int r0, int c1, int r1);
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -143,6 +148,9 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 12: genEller(); break;
         case 13: genBinaryTree(); break;
         case 14: genHuntAndKill(); break;
+        case 15: genPartialBraid(); break;
+        case 16: genWeighted(); break;
+        case 17: genFractal(); break;
         default: genDFS(); break;
     }
 
@@ -806,6 +814,148 @@ inline void Maze::genHuntAndKill() {
         }
         if (!found) break;
     }
+}
+
+inline void Maze::genPartialBraid() {
+    genDFS();
+    for (int iter = 0; iter < 3; iter++) {
+        for (int r = 1; r < ROWS - 1; r += 2) {
+            for (int c = 1; c < COLS - 1; c += 2) {
+                if (wall_[r][c]) continue;
+                int deg = 0;
+                if (r - 2 >= 1 && !wall_[r - 2][c]) deg++;
+                if (r + 2 <= ROWS - 2 && !wall_[r + 2][c]) deg++;
+                if (c - 2 >= 1 && !wall_[r][c - 2]) deg++;
+                if (c + 2 <= COLS - 2 && !wall_[r][c + 2]) deg++;
+                if (deg == 1 && (rng() % 100) < 50) {
+                    int cand[4], cn = 0;
+                    if (r - 2 >= 1 && wall_[r - 2][c] && wall_[r - 1][c]) cand[cn++] = 0;
+                    if (r + 2 <= ROWS - 2 && wall_[r + 2][c] && wall_[r + 1][c]) cand[cn++] = 1;
+                    if (c - 2 >= 1 && wall_[r][c - 2] && wall_[r][c - 1]) cand[cn++] = 2;
+                    if (c + 2 <= COLS - 2 && wall_[r][c + 2] && wall_[r][c + 1]) cand[cn++] = 3;
+                    if (cn == 0) continue;
+                    int k = cand[rng() % cn];
+                    if (k == 0) { wall_[r - 1][c] = false; wall_[r - 2][c] = false; }
+                    else if (k == 1) { wall_[r + 1][c] = false; wall_[r + 2][c] = false; }
+                    else if (k == 2) { wall_[r][c - 1] = false; wall_[r][c - 2] = false; }
+                    else if (k == 3) { wall_[r][c + 1] = false; wall_[r][c + 2] = false; }
+                }
+            }
+        }
+    }
+}
+
+inline void Maze::genWeighted() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+
+    struct WEdge { int c, r; float w; };
+    WEdge edges[ROWS * COLS];
+    int en = 0;
+    auto noise = [](int c, int r) -> float {
+        unsigned h = (unsigned)(c * 374761393 + r * 668265263);
+        h = (h ^ (h >> 13)) * 1274126177u;
+        h = h ^ (h >> 16);
+        return (float)(h & 0xFFFF) / 65535.0f;
+    };
+    auto smoothNoise = [&](int c, int r) -> float {
+        int gc = c / 4, gr = r / 4;
+        float fx = (float)(c % 4) / 4.0f;
+        float fy = (float)(r % 4) / 4.0f;
+        float n00 = noise(gc, gr);
+        float n10 = noise(gc + 1, gr);
+        float n01 = noise(gc, gr + 1);
+        float n11 = noise(gc + 1, gr + 1);
+        float nx0 = n00 * (1 - fx) + n10 * fx;
+        float nx1 = n01 * (1 - fx) + n11 * fx;
+        return nx0 * (1 - fy) + nx1 * fy;
+    };
+
+    for (int r = 1; r < ROWS - 1; r++) {
+        for (int c = 1; c < COLS - 1; c++) {
+            if (!wall_[r][c]) continue;
+            bool horiz = (r % 2 == 0 && c % 2 == 1);
+            bool vert  = (r % 2 == 1 && c % 2 == 0);
+            if (!horiz && !vert) continue;
+            float w = smoothNoise(c, r) + 0.2f * noise(c, r);
+            edges[en++] = {c, r, w};
+        }
+    }
+
+    std::sort(edges, edges + en, [](const WEdge& a, const WEdge& b) {
+        return a.w > b.w;
+    });
+
+    int W = COLS / 2, H = ROWS / 2;
+    int parent[W * H];
+    for (int i = 0; i < W * H; i++) parent[i] = i;
+    auto find = [&](int x) {
+        while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+        return x;
+    };
+
+    for (int i = 0; i < en; i++) {
+        int c = edges[i].c, r = edges[i].r;
+        int c1, r1, c2, r2;
+        if (r % 2 == 0) { c1 = c; r1 = r - 1; c2 = c; r2 = r + 1; }
+        else            { c1 = c - 1; r1 = r; c2 = c + 1; r2 = r; }
+        int a = (r1 / 2) * W + (c1 / 2);
+        int b = (r2 / 2) * W + (c2 / 2);
+        int ra = find(a), rb = find(b);
+        if (ra != rb) { parent[ra] = rb; wall_[r][c] = false; }
+    }
+}
+
+inline void Maze::fractalSubdivide(int c0, int r0, int c1, int r1) {
+    int w = c1 - c0 + 1;
+    int h = r1 - r0 + 1;
+    if (w < 4 && h < 4) {
+        for (int r = r0; r <= r1; r++)
+            for (int c = c0; c <= c1; c++)
+                if (r % 2 == 0 || c % 2 == 0) wall_[r][c] = false;
+        return;
+    }
+    if (w >= h) {
+        int mid = (c0 + c1) / 2;
+        if (mid % 2 != 0) mid++;
+        if (mid <= c0 || mid >= c1) {
+            for (int r = r0; r <= r1; r++)
+                for (int c = c0; c <= c1; c++)
+                    if (r % 2 == 0 || c % 2 == 0) wall_[r][c] = false;
+            return;
+        }
+        for (int r = r0; r <= r1; r++) wall_[r][mid] = true;
+        int door_r = (r0 + r1) / 2;
+        if (door_r % 2 == 0) door_r++;
+        if (door_r < r0 || door_r > r1) door_r = r0;
+        wall_[door_r][mid] = false;
+        fractalSubdivide(c0, r0, mid - 1, r1);
+        fractalSubdivide(mid + 1, r0, c1, r1);
+    } else {
+        int mid = (r0 + r1) / 2;
+        if (mid % 2 != 0) mid++;
+        if (mid <= r0 || mid >= r1) {
+            for (int r = r0; r <= r1; r++)
+                for (int c = c0; c <= c1; c++)
+                    if (r % 2 == 0 || c % 2 == 0) wall_[r][c] = false;
+            return;
+        }
+        for (int c = c0; c <= c1; c++) wall_[mid][c] = true;
+        int door_c = (c0 + c1) / 2;
+        if (door_c % 2 == 0) door_c++;
+        if (door_c < c0 || door_c > c1) door_c = c0;
+        wall_[mid][door_c] = false;
+        fractalSubdivide(c0, r0, c1, mid - 1);
+        fractalSubdivide(c0, mid + 1, c1, r1);
+    }
+}
+
+inline void Maze::genFractal() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+    fractalSubdivide(1, 1, COLS - 2, ROWS - 2);
 }
 
 inline void Maze::addLoops(int count) {
