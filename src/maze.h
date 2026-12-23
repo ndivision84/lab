@@ -81,6 +81,10 @@ private:
     void genWilson();
     void genBraid();
     void genRooms();
+    void genConcentricRings();
+    void genRecursiveSubdivision();
+    void subdivide(int c0, int r0, int c1, int r1);
+    void genCellularAutomata();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -130,6 +134,9 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 6: genWilson(); break;
         case 7: genBraid(); break;
         case 8: genRooms(); break;
+        case 9: genConcentricRings(); break;
+        case 10: genRecursiveSubdivision(); break;
+        case 11: genCellularAutomata(); break;
         default: genDFS(); break;
     }
 
@@ -454,6 +461,184 @@ inline void Maze::genRooms() {
             for (int c = room_c[i]; c < room_c[i] + room_w[i]; c++) {
                 wall_[r][c] = false;
             }
+        }
+    }
+}
+
+inline void Maze::genConcentricRings() {
+    for (int k = 0; ; k++) {
+        int c0 = 1 + 2 * k, r0 = 1 + 2 * k;
+        int c1 = COLS - 2 - 2 * k, r1 = ROWS - 2 - 2 * k;
+        if (c0 > c1 || r0 > r1) break;
+
+        for (int c = c0; c <= c1; c += 2) { wall_[r0][c] = false; wall_[r1][c] = false; }
+        for (int c = c0; c < c1; c += 2) { wall_[r0][c + 1] = false; wall_[r1][c + 1] = false; }
+        for (int r = r0; r <= r1; r += 2) { wall_[r][c0] = false; wall_[r][c1] = false; }
+        for (int r = r0; r < r1; r += 2) { wall_[r + 1][c0] = false; wall_[r + 1][c1] = false; }
+
+        int nc0 = c0 + 2, nr0 = r0 + 2, nc1 = c1 - 2, nr1 = r1 - 2;
+        if (nc0 <= nc1 && nr0 <= nr1) {
+            int doors = 2 + (int)(rng() % 3);
+            for (int d = 0; d < doors; d++) {
+                int side = (int)(rng() % 4);
+                if (side == 0) {
+                    int steps = (nc1 - nc0) / 2 + 1;
+                    int c = nc0 + 2 * (int)(rng() % (unsigned)steps);
+                    wall_[r0 + 1][c] = false;
+                } else if (side == 1) {
+                    int steps = (nc1 - nc0) / 2 + 1;
+                    int c = nc0 + 2 * (int)(rng() % (unsigned)steps);
+                    wall_[r1 - 1][c] = false;
+                } else if (side == 2) {
+                    int steps = (nr1 - nr0) / 2 + 1;
+                    int r = nr0 + 2 * (int)(rng() % (unsigned)steps);
+                    wall_[r][c0 + 1] = false;
+                } else {
+                    int steps = (nr1 - nr0) / 2 + 1;
+                    int r = nr0 + 2 * (int)(rng() % (unsigned)steps);
+                    wall_[r][c1 - 1] = false;
+                }
+            }
+        }
+    }
+}
+
+inline void Maze::subdivide(int c0, int r0, int c1, int r1) {
+    if (c1 - c0 < 2 || r1 - r0 < 2) return;
+    int w = (c1 - c0) / 2 + 1;
+    int h = (r1 - r0) / 2 + 1;
+    bool horizontal;
+    if (w > h) horizontal = false;
+    else if (h > w) horizontal = true;
+    else horizontal = (rng() & 1u) != 0;
+
+    if (!horizontal) {
+        int cols = (c1 - c0) / 2;
+        int idx = (int)(rng() % (unsigned)cols);
+        int cw = c0 + 1 + 2 * idx;
+        for (int r = r0; r <= r1; r++) wall_[r][cw] = true;
+        int rows = (r1 - r0) / 2 + 1;
+        int rd = r0 + 2 * (int)(rng() % (unsigned)rows);
+        wall_[rd][cw] = false;
+        subdivide(c0, r0, cw - 1, r1);
+        subdivide(cw + 1, r0, c1, r1);
+    } else {
+        int rows = (r1 - r0) / 2;
+        int idx = (int)(rng() % (unsigned)rows);
+        int rw = r0 + 1 + 2 * idx;
+        for (int c = c0; c <= c1; c++) wall_[rw][c] = true;
+        int cols = (c1 - c0) / 2 + 1;
+        int cd = c0 + 2 * (int)(rng() % (unsigned)cols);
+        wall_[rw][cd] = false;
+        subdivide(c0, r0, c1, rw - 1);
+        subdivide(c0, rw + 1, c1, r1);
+    }
+}
+
+inline void Maze::genRecursiveSubdivision() {
+    for (int r = 1; r < ROWS - 1; r++)
+        for (int c = 1; c < COLS - 1; c++)
+            wall_[r][c] = false;
+    subdivide(1, 1, COLS - 2, ROWS - 2);
+}
+
+inline void Maze::genCellularAutomata() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = (rng() % 100) < 45;
+
+    wall_[start_row_][start_col_] = false;
+
+    for (int iter = 0; iter < 5; iter++) {
+        bool next[ROWS][COLS] = {};
+        for (int r = 1; r < ROWS - 1; r += 2) {
+            for (int c = 1; c < COLS - 1; c += 2) {
+                int walls = 0;
+                for (int dr = -2; dr <= 2; dr += 2) {
+                    for (int dc = -2; dc <= 2; dc += 2) {
+                        if (dr == 0 && dc == 0) continue;
+                        int nr = r + dr, nc = c + dc;
+                        if (nr <= 0 || nr >= ROWS - 1 || nc <= 0 || nc >= COLS - 1) walls++;
+                        else if (wall_[nr][nc]) walls++;
+                    }
+                }
+                next[r][c] = (walls >= 5);
+            }
+        }
+        for (int r = 1; r < ROWS - 1; r += 2)
+            for (int c = 1; c < COLS - 1; c += 2)
+                wall_[r][c] = next[r][c];
+    }
+    wall_[start_row_][start_col_] = false;
+
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            if (c + 2 < COLS - 1) wall_[r][c + 1] = wall_[r][c] || wall_[r][c + 2];
+            if (r + 2 < ROWS - 1) wall_[r + 1][c] = wall_[r][c] || wall_[r + 2][c];
+        }
+    }
+    for (int r = 0; r < ROWS; r += 2)
+        for (int c = 0; c < COLS; c += 2)
+            wall_[r][c] = true;
+
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    int comp[ROWS][COLS];
+    memset(comp, -1, sizeof(comp));
+    int cid = 0;
+    int qc[ROWS * COLS], qr[ROWS * COLS];
+
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            if (wall_[r][c] || comp[r][c] != -1) continue;
+            int head = 0, tail = 0;
+            qc[tail] = c; qr[tail] = r; tail++;
+            comp[r][c] = cid;
+            while (head < tail) {
+                int cc = qc[head], rr = qr[head]; head++;
+                for (int k = 0; k < 4; k++) {
+                    int nc = cc + dc[k], nr = rr + dr[k];
+                    if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
+                    if (wall_[nr][nc]) continue;
+                    if (wall_[(rr + nr) / 2][(cc + nc) / 2]) continue;
+                    if (comp[nr][nc] != -1) continue;
+                    comp[nr][nc] = cid;
+                    qc[tail] = nc; qr[tail] = nr; tail++;
+                }
+            }
+            cid++;
+        }
+    }
+
+    int start_cid = comp[start_row_][start_col_];
+    for (int id = 0; id < cid; id++) {
+        if (id == start_cid) continue;
+        int c1 = -1, r1 = -1, c2 = -1, r2 = -1;
+        for (int r = 1; r < ROWS - 1 && c1 < 0; r += 2)
+            for (int c = 1; c < COLS - 1; c += 2)
+                if (comp[r][c] == id) { c1 = c; r1 = r; break; }
+        for (int r = 1; r < ROWS - 1 && c2 < 0; r += 2)
+            for (int c = 1; c < COLS - 1; c += 2)
+                if (comp[r][c] == start_cid) { c2 = c; r2 = r; break; }
+        if (c1 < 0 || c2 < 0) continue;
+
+        int cc = c1, rr = r1;
+        while (cc != c2) {
+            int step = (c2 > cc) ? 2 : -2;
+            int nc = cc + step;
+            if (nc <= 0 || nc >= COLS - 1) break;
+            wall_[rr][cc + step / 2] = false;
+            wall_[rr][nc] = false;
+            cc = nc;
+        }
+        while (rr != r2) {
+            int step = (r2 > rr) ? 2 : -2;
+            int nr = rr + step;
+            if (nr <= 0 || nr >= ROWS - 1) break;
+            wall_[rr + step / 2][cc] = false;
+            wall_[nr][cc] = false;
+            rr = nr;
         }
     }
 }
