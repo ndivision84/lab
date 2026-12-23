@@ -7,3 +7,8 @@ CMakeCache.txt
 *.app
 .vscode/
 .idea/
+
+# Local player data
+saves/
+top10.txt
+*.SAV

@@ -63,6 +63,7 @@ private:
     int  level_      = 1;
     int  loops_      = 0;
     unsigned rng_state_ = 1;
+    LevelSpec spec_;
 
     unsigned rng() {
         unsigned x = rng_state_;
@@ -80,6 +81,7 @@ private:
 };
 
 inline void Maze::generate(const LevelSpec& spec) {
+    spec_ = spec;
     level_ = spec.id;
     loops_ = spec.loops;
     has_key_ = false;
@@ -433,7 +435,7 @@ inline void Maze::render(TextRenderer& tr) const {
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
                 if (show_path_[r][c] && !wall_[r][c])
-                    tr.fillCell(c, oy + r, TextRenderer::BLUE);
+                    tr.fillCell(c, oy + r, spec_.hint_floor);
     }
 
     for (int r = 0; r < ROWS; r++) {
@@ -450,24 +452,17 @@ inline void Maze::render(TextRenderer& tr) const {
             if (r < ROWS - 1 && wall_[r + 1][c]) mask |= 2;
             if (c < COLS - 1 && wall_[r][c + 1]) mask |= 4;
             if (c > 0 && wall_[r][c - 1]) mask |= 8;
-            tr.putBox(c, oy + r, mask, TextRenderer::DARK_GRAY);
+            tr.putBox(c, oy + r, mask, spec_.wall_color);
         }
     }
 
     static const char syms[ARTIFACTS] = {'*', 'o', '+', '&', '%'};
-    static const uint8_t acol[ARTIFACTS] = {
-        TextRenderer::BRIGHT_MAGENTA,
-        TextRenderer::YELLOW,
-        TextRenderer::BRIGHT_CYAN,
-        TextRenderer::BRIGHT_RED,
-        TextRenderer::BRIGHT_GREEN
-    };
     for (int i = 0; i < ARTIFACTS; i++) {
         if ((artifact_mask_ & (1 << i)) == 0 && art_col_[i] >= 0)
-            tr.putChar(art_col_[i], oy + art_row_[i], syms[i], acol[i]);
+            tr.putChar(art_col_[i], oy + art_row_[i], syms[i], spec_.art_colors[i]);
     }
 
-    if (!has_key_) tr.putChar(key_col_, oy + key_row_, '$', TextRenderer::YELLOW);
-    tr.putChar(exit_col_, oy + exit_row_, 'X', TextRenderer::BRIGHT_GREEN);
-    tr.putChar(player_col_, oy + player_row_, '@', TextRenderer::BRIGHT_GREEN);
+    if (!has_key_) tr.putChar(key_col_, oy + key_row_, '$', spec_.key_color);
+    tr.putChar(exit_col_, oy + exit_row_, 'X', spec_.exit_color);
+    tr.putChar(player_col_, oy + player_row_, '@', spec_.player_color);
 }

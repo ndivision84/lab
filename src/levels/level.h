@@ -1,4 +1,5 @@
 #pragma once
+#include "../text_renderer.h"
 #include <cstdint>
 #include <string>
 
@@ -9,8 +10,26 @@ struct LevelSpec {
     std::string intro_art;
     int         loops = 0;
     bool        training = false;
+    bool        stub = false;
     uint32_t    seed_base = 0xCAFEBABEu;
+
+    uint8_t wall_color   = TextRenderer::DARK_GRAY;
+    uint8_t player_color = TextRenderer::BRIGHT_GREEN;
+    uint8_t key_color    = TextRenderer::YELLOW;
+    uint8_t exit_color   = TextRenderer::BRIGHT_GREEN;
+    uint8_t hint_floor   = TextRenderer::BLUE;
+    uint8_t art_colors[5] = {
+        TextRenderer::BRIGHT_MAGENTA,
+        TextRenderer::YELLOW,
+        TextRenderer::BRIGHT_CYAN,
+        TextRenderer::BRIGHT_RED,
+        TextRenderer::BRIGHT_GREEN
+    };
 };
 
 LevelSpec makeLevel01();
+LevelSpec makeLevel02();
+LevelSpec makeLevel03();
+LevelSpec makeLevel55();
+LevelSpec makeLevelStub(int id);
 LevelSpec makeLevel(int id);

@@ -24,13 +24,14 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.7.0";
+constexpr const char* kVersion      = "0.11.0";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
+constexpr int         kMaxSelectableLevel = 99;
 
 enum class GameState {
-    TITLE, PLAYING, PAUSED, LEVEL_COMPLETE,
-    QUIT_CONFIRM, SAVE_NAME, LOAD_LIST
+    TITLE, INTRO, PLAYING, PAUSED, LEVEL_COMPLETE,
+    QUIT_CONFIRM, SAVE_NAME, LOAD_LIST, LEVEL_MAP
 };
 
 struct Record {
@@ -65,6 +66,8 @@ struct AppState {
     GameState     state_before_dialog = GameState::PLAYING;
     bool          show_top10 = false;
     int           level    = 1;
+    int           selected_level = 1;
+    int           map_cursor_level = 1;
     std::string   hero_name = "Player1";
     Uint64        play_ms = 0;
     Uint64        last_ticks = 0;
@@ -445,15 +448,106 @@ void drawTitle(AppState* st) {
                   st->timer_on ? "ON " : "OFF");
     st->text.print((80 - (int)std::strlen(timer_line)) / 2, 22, timer_line, TextRenderer::LIGHT_GRAY);
 
+    LevelSpec sel_spec = makeLevel(st->selected_level);
+    char level_line[80];
+    std::snprintf(level_line, sizeof(level_line), " Level: [ %d. %-20.20s ]",
+                  st->selected_level, sel_spec.name.c_str());
+    st->text.print((80 - (int)std::strlen(level_line)) / 2, 24, level_line, TextRenderer::BRIGHT_GREEN);
+
+    const char* level_hint = " Up/Down: select level";
+    st->text.print((80 - (int)std::strlen(level_hint)) / 2, 25, level_hint, TextRenderer::DARK_GRAY);
+
     const char* prompt = "[ Press ENTER to begin ]";
     st->text.print((80 - (int)std::strlen(prompt)) / 2, 26, prompt, TextRenderer::YELLOW);
 
-    const char* load_hint = "[L] Load game   [Q] Quit";
+    const char* load_hint = "[L] Load game   [M] Level map   [Q] Quit";
     st->text.print((80 - (int)std::strlen(load_hint)) / 2, 29, load_hint, TextRenderer::DARK_GRAY);
 
     char footer[64];
     std::snprintf(footer, sizeof(footer), "v%s   (c) Nordic Division", kVersion);
     st->text.print((80 - (int)std::strlen(footer)) / 2, 36, footer, TextRenderer::DARK_GRAY);
+
+    st->text.endFrame();
+}
+
+void drawLevelMap(AppState* st) {
+    st->text.beginFrame();
+    drawFrame(st->text);
+
+    const char* title = "LEVEL MAP";
+    st->text.print((80 - (int)std::strlen(title)) / 2, 4, title, TextRenderer::YELLOW);
+
+    int x0 = 14;
+    int y0 = 7;
+    char line[64];
+
+    int pos = 0;
+    for (int c = 0; c < 10; c++) {
+        line[pos++] = '+';
+        for (int k = 0; k < 4; k++) line[pos++] = '-';
+    }
+    line[pos++] = '+';
+    line[pos] = 0;
+    st->text.print(x0, y0, line, TextRenderer::CYAN);
+
+    for (int r = 0; r < 10; r++) {
+        int y = y0 + 1 + r;
+        for (int c = 0; c < 10; c++) {
+            int lv = r * 10 + c;
+            int x = x0 + c * 5;
+            st->text.putChar(x, y, '|', TextRenderer::CYAN);
+
+            char cell[5];
+            std::snprintf(cell, sizeof(cell), " %02d ", lv);
+
+            uint8_t color;
+            if (lv == 0) color = TextRenderer::DARK_GRAY;
+            else if (lv <= kMaxSelectableLevel) color = TextRenderer::BRIGHT_GREEN;
+            else color = TextRenderer::YELLOW;
+
+            bool selected = (lv == st->map_cursor_level);
+            if (selected) {
+                uint8_t bg = (lv == 0) ? TextRenderer::DARK_GRAY :
+                             (lv <= kMaxSelectableLevel) ? TextRenderer::BRIGHT_GREEN : TextRenderer::YELLOW;
+                for (int k = 0; k < 4; k++) st->text.fillCell(x + 1 + k, y, bg);
+                for (int k = 0; k < 4; k++) st->text.putChar(x + 1 + k, y, cell[k], TextRenderer::BLACK);
+            } else {
+                for (int k = 0; k < 4; k++) st->text.putChar(x + 1 + k, y, cell[k], color);
+            }
+        }
+        st->text.putChar(x0 + 50, y, '|', TextRenderer::CYAN);
+    }
+
+    st->text.print(x0, y0 + 11, line, TextRenderer::CYAN);
+
+    const char* hint1 = "Arrows: move   ENTER: select   M/ESC: back";
+    st->text.print((80 - (int)std::strlen(hint1)) / 2, y0 + 13, hint1, TextRenderer::LIGHT_GRAY);
+    const char* legend = "green - available   yellow - locked   gray - n/a";
+    st->text.print((80 - (int)std::strlen(legend)) / 2, y0 + 15, legend, TextRenderer::DARK_GRAY);
+
+    st->text.endFrame();
+}
+
+void drawIntro(AppState* st) {
+    st->text.beginFrame();
+    drawFrame(st->text);
+
+    char l1[80], l2[80];
+    std::snprintf(l1, sizeof(l1), "LEVEL %d", st->level);
+    std::snprintf(l2, sizeof(l2), "%s", st->level_spec.name.c_str());
+
+    st->text.print((80 - (int)std::strlen(l1)) / 2, 14, l1, TextRenderer::YELLOW);
+    st->text.print((80 - (int)std::strlen(l2)) / 2, 17, l2, TextRenderer::BRIGHT_GREEN);
+
+    if (st->level_spec.stub) {
+        const char* cs = "Coming soon";
+        st->text.print((80 - (int)std::strlen(cs)) / 2, 24, cs, TextRenderer::BRIGHT_CYAN);
+        const char* ch = "ESC: back to title";
+        st->text.print((80 - (int)std::strlen(ch)) / 2, 26, ch, TextRenderer::DARK_GRAY);
+    } else {
+        const char* ps = "Press SPACE to start";
+        st->text.print((80 - (int)std::strlen(ps)) / 2, 24, ps, TextRenderer::LIGHT_GRAY);
+    }
 
     st->text.endFrame();
 }
@@ -687,15 +781,30 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
                 state->state = GameState::LOAD_LIST;
                 break;
             }
+            if (key == SDLK_M) {
+                state->map_cursor_level = state->selected_level;
+                state->state = GameState::LEVEL_MAP;
+                break;
+            }
+            if (key == SDLK_UP) {
+                state->selected_level--;
+                if (state->selected_level < 1) state->selected_level = kMaxSelectableLevel;
+                break;
+            }
+            if (key == SDLK_DOWN) {
+                state->selected_level++;
+                if (state->selected_level > kMaxSelectableLevel) state->selected_level = 1;
+                break;
+            }
             if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
                 if (state->hero_name.empty()) state->hero_name = "Player1";
-                state->level = 1;
+                state->level = state->selected_level;
                 state->level_spec = makeLevel(state->level);
                 state->level_spec.seed_base = (uint32_t)SDL_GetTicks();
                 state->maze.generate(state->level_spec);
                 state->play_ms = 0;
                 state->last_ticks = SDL_GetTicks();
-                state->state = GameState::PLAYING;
+                state->state = GameState::INTRO;
                 break;
             }
             if (key == SDLK_BACKSPACE) {
@@ -703,6 +812,52 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
                 break;
             }
             appendNameChar(state->hero_name, key, mod, 10);
+            break;
+
+        case GameState::INTRO:
+            if (key == SDLK_ESCAPE) { state->state = GameState::TITLE; break; }
+            if (key == SDLK_SPACE) {
+                if (state->level_spec.stub) break;
+                state->play_ms = 0;
+                state->last_ticks = SDL_GetTicks();
+                state->state = GameState::PLAYING;
+            }
+            break;
+
+        case GameState::LEVEL_MAP:
+            if (key == SDLK_ESCAPE || key == SDLK_M) { state->state = GameState::TITLE; break; }
+            if (key == SDLK_LEFT) {
+                int col = state->map_cursor_level % 10;
+                col = (col + 9) % 10;
+                state->map_cursor_level = (state->map_cursor_level / 10) * 10 + col;
+                break;
+            }
+            if (key == SDLK_RIGHT) {
+                int col = state->map_cursor_level % 10;
+                col = (col + 1) % 10;
+                state->map_cursor_level = (state->map_cursor_level / 10) * 10 + col;
+                break;
+            }
+            if (key == SDLK_UP) {
+                int row = state->map_cursor_level / 10;
+                row = (row + 9) % 10;
+                state->map_cursor_level = row * 10 + (state->map_cursor_level % 10);
+                break;
+            }
+            if (key == SDLK_DOWN) {
+                int row = state->map_cursor_level / 10;
+                row = (row + 1) % 10;
+                state->map_cursor_level = row * 10 + (state->map_cursor_level % 10);
+                break;
+            }
+            if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
+                int lv = state->map_cursor_level;
+                if (lv >= 1 && lv <= kMaxSelectableLevel) {
+                    state->selected_level = lv;
+                    state->state = GameState::TITLE;
+                }
+                break;
+            }
             break;
 
         case GameState::PLAYING:
@@ -783,7 +938,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
                 state->maze.generate(state->level_spec);
                 state->play_ms = 0;
                 state->last_ticks = SDL_GetTicks();
-                state->state = GameState::PLAYING;
+                state->state = GameState::INTRO;
             }
             break;
 
@@ -878,6 +1033,8 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
     switch (state->state) {
         case GameState::TITLE:          drawTitle(state); break;
+        case GameState::LEVEL_MAP:      drawLevelMap(state); break;
+        case GameState::INTRO:          drawIntro(state); break;
         case GameState::PLAYING:        drawPlaying(state); break;
         case GameState::PAUSED:         drawPaused(state); break;
         case GameState::LEVEL_COMPLETE: drawComplete(state); break;
