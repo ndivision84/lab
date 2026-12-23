@@ -24,7 +24,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.13.3";
+constexpr const char* kVersion      = "0.13.4";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -819,6 +819,18 @@ void restoreFromSave(AppState* st, const SaveData& d) {
     st->state = GameState::PLAYING;
 }
 
+// Mode A: every level start gets a unique seed (maze is generated fresh).
+// SDL_GetTicks() alone could collide if two starts happen in the same ms;
+// we mix in a monotonic counter to guarantee uniqueness.
+uint32_t nextSeed() {
+    static uint32_t counter = 0;
+    Uint64 t = SDL_GetTicks();
+    counter++;
+    uint32_t s = (uint32_t)(t & 0xFFFFFFFFu) ^ (counter * 2654435761u);
+    if (s == 0) s = 1;
+    return s;
+}
+
 } // namespace
 
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
@@ -902,7 +914,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
                 if (state->hero_name.empty()) state->hero_name = "Player1";
                 state->level = state->selected_level;
                 state->level_spec = makeLevel(state->level);
-                state->level_spec.seed_base = (uint32_t)SDL_GetTicks();
+                state->level_spec.seed_base = nextSeed();
                 state->maze.generate(state->level_spec);
                 state->play_ms = 0;
                 state->last_ticks = SDL_GetTicks();
@@ -980,7 +992,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
                 break;
             }
             if (key == SDLK_R) {
-                state->level_spec.seed_base = (uint32_t)SDL_GetTicks();
+                state->level_spec.seed_base = nextSeed();
                 state->maze.generate(state->level_spec);
                 state->play_ms = 0;
                 state->last_ticks = SDL_GetTicks();
@@ -1021,7 +1033,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
                 break;
             }
             if (key == SDLK_R) {
-                state->level_spec.seed_base = (uint32_t)SDL_GetTicks();
+                state->level_spec.seed_base = nextSeed();
                 state->maze.generate(state->level_spec);
                 state->play_ms = 0;
                 state->last_ticks = SDL_GetTicks();
@@ -1036,7 +1048,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
             if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
                 state->level++;
                 state->level_spec = makeLevel(state->level);
-                state->level_spec.seed_base = (uint32_t)SDL_GetTicks();
+                state->level_spec.seed_base = nextSeed();
                 state->maze.generate(state->level_spec);
                 state->play_ms = 0;
                 state->last_ticks = SDL_GetTicks();
