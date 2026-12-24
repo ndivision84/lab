@@ -65,6 +65,8 @@ private:
     int  loops_      = 0;
     unsigned rng_state_ = 1;
     LevelSpec spec_;
+    bool bridge_[ROWS][COLS] = {};
+    int  last_dx_ = 0, last_dy_ = 0;
 
     unsigned rng() {
         unsigned x = rng_state_;
@@ -93,11 +95,15 @@ private:
     void genWeighted();
     void genFractal();
     void fractalSubdivide(int c0, int r0, int c1, int r1);
+    void genSpiral();
+    void genWeave();
+    void genVoronoi();
+    void ensureConnectivity();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
     void computeHintPath();
-    int  findStatePath(int sc, int sr, int start_mask, bool start_key);
+    int  findStatePath(int sc, int sr, int start_mask, bool start_key, int start_dir);
     int  bfsMark(int sc, int sr, int tc, int tr);
 };
 
@@ -119,7 +125,10 @@ inline void Maze::generate(const LevelSpec& spec) {
         for (int c = 0; c < COLS; c++) {
             wall_[r][c] = true;
             show_path_[r][c] = false;
+            bridge_[r][c] = false;
         }
+    last_dx_ = 0;
+    last_dy_ = 0;
 
     int corners[4][2] = {
         {1, 1},
@@ -151,6 +160,9 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 15: genPartialBraid(); break;
         case 16: genWeighted(); break;
         case 17: genFractal(); break;
+        case 18: genSpiral(); break;
+        case 19: genWeave(); break;
+        case 20: genVoronoi(); break;
         default: genDFS(); break;
     }
 
@@ -958,6 +970,225 @@ inline void Maze::genFractal() {
     fractalSubdivide(1, 1, COLS - 2, ROWS - 2);
 }
 
+inline void Maze::genSpiral() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+
+    const int W = (COLS - 1) / 2;
+    const int H = (ROWS - 1) / 2;
+    static int oc[COLS * ROWS], orr[COLS * ROWS];
+    int on = 0;
+    int top = 0, bot = H - 1, left = 0, right = W - 1;
+    while (top <= bot && left <= right) {
+        for (int c = left; c <= right; c++) { oc[on] = c; orr[on] = top; on++; }
+        top++;
+        for (int r = top; r <= bot; r++) { oc[on] = right; orr[on] = r; on++; }
+        right--;
+        if (top <= bot) {
+            for (int c = right; c >= left; c--) { oc[on] = c; orr[on] = bot; on++; }
+            bot--;
+        }
+        if (left <= right) {
+            for (int r = bot; r >= top; r--) { oc[on] = left; orr[on] = r; on++; }
+            left++;
+        }
+    }
+
+    for (int i = 0; i + 1 < on; i++) {
+        int gx1 = 2 * oc[i] + 1, gy1 = 2 * orr[i] + 1;
+        int gx2 = 2 * oc[i + 1] + 1, gy2 = 2 * orr[i + 1] + 1;
+        wall_[(gy1 + gy2) / 2][(gx1 + gx2) / 2] = false;
+    }
+
+    int branches = 40;
+    for (int b = 0; b < branches; b++) {
+        int c = (int)(rng() % (unsigned)W);
+        int r = (int)(rng() % (unsigned)H);
+        int dir = (int)(rng() % 2);
+        int nc = c, nr = r;
+        if (dir == 0) { if (c + 1 < W) nc = c + 1; else continue; }
+        else          { if (r + 1 < H) nr = r + 1; else continue; }
+        int gx1 = 2 * c + 1, gy1 = 2 * r + 1;
+        int gx2 = 2 * nc + 1, gy2 = 2 * nr + 1;
+        wall_[(gy1 + gy2) / 2][(gx1 + gx2) / 2] = false;
+    }
+}
+
+inline void Maze::genWeave() {
+    genKruskal();
+
+    int cand_c[COLS * ROWS / 4], cand_r[COLS * ROWS / 4], cn = 0;
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2) {
+            if (wall_[r][c]) continue;
+            if (c == start_col_ && r == start_row_) continue;
+            cand_c[cn] = c; cand_r[cn] = r; cn++;
+        }
+
+    for (int i = cn - 1; i > 0; i--) {
+        int j = (int)(rng() % (unsigned)(i + 1));
+        int tc = cand_c[i]; cand_c[i] = cand_c[j]; cand_c[j] = tc;
+        int tr = cand_r[i]; cand_r[i] = cand_r[j]; cand_r[j] = tr;
+    }
+
+    int bridges = 12;
+    int placed = 0;
+    for (int i = 0; i < cn && placed < bridges; i++) {
+        int c = cand_c[i], r = cand_r[i];
+        if (bridge_[r][c]) continue;
+        bool hasV = (r - 1 >= 1 && !wall_[r - 1][c]) || (r + 1 <= ROWS - 2 && !wall_[r + 1][c]);
+        if (hasV) {
+            if (c - 1 >= 1) wall_[r][c - 1] = false;
+            if (c + 1 <= COLS - 2) wall_[r][c + 1] = false;
+        } else {
+            if (r - 1 >= 1) wall_[r - 1][c] = false;
+            if (r + 1 <= ROWS - 2) wall_[r + 1][c] = false;
+        }
+        bridge_[r][c] = true;
+        placed++;
+    }
+}
+
+inline void Maze::genVoronoi() {
+    const int W = (COLS - 1) / 2;
+    const int H = (ROWS - 1) / 2;
+    const int K = 9;
+    int seedc[16], seedr[16];
+    for (int i = 0; i < K; i++) {
+        seedc[i] = (int)(rng() % (unsigned)W);
+        seedr[i] = (int)(rng() % (unsigned)H);
+    }
+
+    static int reg[ROWS][COLS];
+    for (int r = 0; r < H; r++) {
+        for (int c = 0; c < W; c++) {
+            int best = 0, bd = 1000000;
+            for (int i = 0; i < K; i++) {
+                int d = abs(c - seedc[i]) + abs(r - seedr[i]);
+                if (d < bd) { bd = d; best = i; }
+            }
+            reg[2 * r + 1][2 * c + 1] = best;
+        }
+    }
+
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            int g = reg[r][c];
+            if (c + 2 < COLS - 1 && reg[r][c + 2] == g) wall_[r][c + 1] = false;
+            if (r + 2 < ROWS - 1 && reg[r + 2][c] == g) wall_[r + 1][c] = false;
+        }
+    }
+
+    struct Edge { int rA, rB, wc, wr; };
+    static Edge edges[ROWS * COLS];
+    int en = 0;
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            int g = reg[r][c];
+            if (c + 2 < COLS - 1 && reg[r][c + 2] != g) {
+                edges[en++] = {g, reg[r][c + 2], c + 1, r};
+            }
+            if (r + 2 < ROWS - 1 && reg[r + 2][c] != g) {
+                edges[en++] = {g, reg[r + 2][c], c, r + 1};
+            }
+        }
+    }
+    for (int i = en - 1; i > 0; i--) {
+        int j = (int)(rng() % (unsigned)(i + 1));
+        Edge t = edges[i]; edges[i] = edges[j]; edges[j] = t;
+    }
+
+    int parent[16];
+    for (int i = 0; i < K; i++) parent[i] = i;
+    auto find = [&](int x) {
+        while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+        return x;
+    };
+    int doors = 0;
+    for (int i = 0; i < en && doors < K - 1; i++) {
+        int ra = find(edges[i].rA), rb = find(edges[i].rB);
+        if (ra != rb) {
+            parent[ra] = rb;
+            wall_[edges[i].wr][edges[i].wc] = false;
+            doors++;
+        }
+    }
+    for (int i = 0; i < en; i++) {
+        if ((rng() % 100) < 12) wall_[edges[i].wr][edges[i].wc] = false;
+    }
+
+    ensureConnectivity();
+}
+
+inline void Maze::ensureConnectivity() {
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+    static int comp[ROWS][COLS];
+    memset(comp, -1, sizeof(comp));
+    static int qc[ROWS * COLS], qr[ROWS * COLS];
+    int cid = 0;
+
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            if (wall_[r][c] || comp[r][c] != -1) continue;
+            int head = 0, tail = 0;
+            qc[tail] = c; qr[tail] = r; tail++;
+            comp[r][c] = cid;
+            while (head < tail) {
+                int cc = qc[head], rr = qr[head]; head++;
+                for (int k = 0; k < 4; k++) {
+                    int nc = cc + dc[k], nr = rr + dr[k];
+                    if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
+                    if (wall_[nr][nc]) continue;
+                    if (wall_[(rr + nr) / 2][(cc + nc) / 2]) continue;
+                    if (comp[nr][nc] != -1) continue;
+                    comp[nr][nc] = cid;
+                    qc[tail] = nc; qr[tail] = nr; tail++;
+                }
+            }
+            cid++;
+        }
+    }
+
+    int start_cid = comp[start_row_][start_col_];
+    if (start_cid < 0) return;
+
+    for (int id = 0; id < cid; id++) {
+        if (id == start_cid) continue;
+        int c1 = -1, r1 = -1, c2 = -1, r2 = -1;
+        for (int r = 1; r < ROWS - 1 && c1 < 0; r += 2)
+            for (int c = 1; c < COLS - 1; c += 2)
+                if (comp[r][c] == id) { c1 = c; r1 = r; break; }
+        for (int r = 1; r < ROWS - 1 && c2 < 0; r += 2)
+            for (int c = 1; c < COLS - 1; c += 2)
+                if (comp[r][c] == start_cid) { c2 = c; r2 = r; break; }
+        if (c1 < 0 || c2 < 0) continue;
+
+        int cc = c1, rr = r1;
+        while (cc != c2) {
+            int step = (c2 > cc) ? 2 : -2;
+            int nc = cc + step;
+            if (nc <= 0 || nc >= COLS - 1) break;
+            wall_[rr][cc + step / 2] = false;
+            wall_[rr][nc] = false;
+            cc = nc;
+        }
+        while (rr != r2) {
+            int step = (r2 > rr) ? 2 : -2;
+            int nr = rr + step;
+            if (nr <= 0 || nr >= ROWS - 1) break;
+            wall_[rr + step / 2][cc] = false;
+            wall_[nr][cc] = false;
+            rr = nr;
+        }
+    }
+}
+
 inline void Maze::addLoops(int count) {
     for (int n = 0; n < count; n++) {
         int cand_c[ROWS * COLS], cand_r[ROWS * COLS];
@@ -986,7 +1217,7 @@ inline void Maze::placeKeyAndExit() {
     int fc[COLS * ROWS / 4], fr[COLS * ROWS / 4], n = 0;
     for (int r = 1; r < ROWS - 1; r += 2)
         for (int c = 1; c < COLS - 1; c += 2)
-            if (!wall_[r][c]) { fc[n] = c; fr[n] = r; n++; }
+            if (!wall_[r][c] && !bridge_[r][c]) { fc[n] = c; fr[n] = r; n++; }
     if (n == 0) return;
 
     int maxd = 0;
@@ -1044,6 +1275,7 @@ inline void Maze::placeArtifacts() {
     for (int r = 1; r < ROWS - 1; r += 2) {
         for (int c = 1; c < COLS - 1; c += 2) {
             if (wall_[r][c]) continue;
+            if (bridge_[r][c]) continue;
             if (c == start_col_ && r == start_row_) continue;
             if (c == key_col_ && r == key_row_) continue;
             if (c == exit_col_ && r == exit_row_) continue;
@@ -1105,26 +1337,26 @@ inline int Maze::bfsMark(int sc, int sr, int tc, int tr) {
     return dist;
 }
 
-inline int Maze::findStatePath(int sc, int sr, int start_mask, bool start_key) {
-    constexpr int STATES = 64;
+inline int Maze::findStatePath(int sc, int sr, int start_mask, bool start_key, int start_dir) {
+    constexpr int STATES = 256;
     static int dist[ROWS][COLS][STATES];
     static int parent[ROWS][COLS][STATES];
     static int q[ROWS * COLS * STATES];
     memset(dist, 0xFF, sizeof(dist));
 
-    auto enc = [](int c, int r, int mask, int key) -> int {
-        return ((c * ROWS + r) * STATES) + (mask | (key ? 32 : 0));
+    auto enc = [](int c, int r, int mask, int key, int dir) -> int {
+        return ((c * ROWS + r) * STATES) + (mask | (key ? 32 : 0) | (dir << 6));
     };
 
-    int start_st = start_mask | (start_key ? 32 : 0);
+    int start_st = start_mask | (start_key ? 32 : 0) | (start_dir << 6);
     int head = 0, tail = 0;
     dist[sr][sc][start_st] = 0;
     parent[sr][sc][start_st] = -1;
-    q[tail++] = enc(sc, sr, start_mask, start_key);
+    q[tail++] = enc(sc, sr, start_mask, start_key, start_dir);
 
     int goal_c = -1, goal_r = -1, goal_st = -1;
-    static const int dc[4] = {0, 2, 0, -2};
-    static const int dr[4] = {-2, 0, 2, 0};
+    static const int ddx[4] = {0, 0, -1, 1};
+    static const int ddy[4] = {-1, 1, 0, 0};
 
     while (head < tail) {
         int code = q[head++];
@@ -1134,6 +1366,7 @@ inline int Maze::findStatePath(int sc, int sr, int start_mask, bool start_key) {
         int c = cell / ROWS;
         int mask = st & 31;
         int key = (st & 32) ? 1 : 0;
+        int dir = (st >> 6) & 3;
         int d = dist[r][c][st];
 
         if (c == exit_col_ && r == exit_row_ && mask == ART_MASK_ALL && key == 1) {
@@ -1142,21 +1375,26 @@ inline int Maze::findStatePath(int sc, int sr, int start_mask, bool start_key) {
         }
 
         for (int k = 0; k < 4; k++) {
-            int nc = c + dc[k], nr = r + dr[k];
+            int nc = c + 2 * ddx[k], nr = r + 2 * ddy[k];
             if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
             if (wall_[nr][nc]) continue;
-            if (wall_[r + dr[k] / 2][c + dc[k] / 2]) continue;
+            if (wall_[r + ddy[k]][c + ddx[k]]) continue;
+
+            if (bridge_[r][c]) {
+                if (!(k == dir || k == (dir ^ 1))) continue;
+            }
 
             int nmask = mask;
             for (int i = 0; i < ARTIFACTS; i++)
                 if (nc == art_col_[i] && nr == art_row_[i]) nmask |= (1 << i);
             int nkey = key || (nc == key_col_ && nr == key_row_);
-            int nst = nmask | (nkey ? 32 : 0);
+            int ndir = bridge_[nr][nc] ? k : 0;
+            int nst = nmask | (nkey ? 32 : 0) | (ndir << 6);
 
             if (dist[nr][nc][nst] == -1) {
                 dist[nr][nc][nst] = d + 1;
                 parent[nr][nc][nst] = code;
-                q[tail++] = enc(nc, nr, nmask, nkey);
+                q[tail++] = enc(nc, nr, nmask, nkey, ndir);
             }
         }
     }
@@ -1183,14 +1421,18 @@ inline int Maze::findStatePath(int sc, int sr, int start_mask, bool start_key) {
 }
 
 inline void Maze::computeOptimal() {
-    int d = findStatePath(start_col_, start_row_, 0, false);
+    int d = findStatePath(start_col_, start_row_, 0, false, 0);
     optimal_steps_ = (d >= 0) ? d : 0;
 }
 
 inline void Maze::computeHintPath() {
-    findStatePath(player_col_, player_row_, artifact_mask_, has_key_);
+    int cur_dir = 0;
+    if (last_dy_ == -1) cur_dir = 0;
+    else if (last_dy_ == 1) cur_dir = 1;
+    else if (last_dx_ == -1) cur_dir = 2;
+    else if (last_dx_ == 1) cur_dir = 3;
+    findStatePath(player_col_, player_row_, artifact_mask_, has_key_, cur_dir);
 }
-
 inline void Maze::toggleHint() {
     hint_active_ = !hint_active_;
     if (hint_active_) {
@@ -1206,6 +1448,8 @@ inline void Maze::restoreState(int steps, int art_mask, bool has_key, int pc, in
     player_col_ = pc;
     player_row_ = pr;
     used_help_ = used_help;
+    last_dx_ = 0;
+    last_dy_ = 0;
     hint_active_ = false;
 }
 
@@ -1218,9 +1462,18 @@ inline bool Maze::tryMove(int ddx, int ddy) {
     if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) return false;
     if (wall_[nr][nc]) return false;
 
+    if (bridge_[player_row_][player_col_] && (last_dx_ != 0 || last_dy_ != 0)) {
+        bool straight = (ddx == last_dx_ && ddy == last_dy_);
+        bool reverse  = (ddx == -last_dx_ && ddy == -last_dy_);
+        if (!straight && !reverse) return false;
+    }
+
     player_col_ = nc;
     player_row_ = nr;
     steps_++;
+
+    if (bridge_[player_row_][player_col_]) { last_dx_ = ddx; last_dy_ = ddy; }
+    else { last_dx_ = 0; last_dy_ = 0; }
 
     for (int i = 0; i < ARTIFACTS; i++) {
         if ((artifact_mask_ & (1 << i)) == 0 &&
@@ -1246,7 +1499,9 @@ inline void Maze::render(TextRenderer& tr) const {
     for (int r = 0; r < ROWS; r++) {
         for (int c = 0; c < COLS; c++) {
             if (!wall_[r][c]) {
-                if (hint_active_ && show_path_[r][c])
+                if (bridge_[r][c])
+                    tr.putChar(c, oy + r, '+', TextRenderer::YELLOW);
+                else if (hint_active_ && show_path_[r][c])
                     tr.putChar(c, oy + r, '.', TextRenderer::BRIGHT_CYAN);
                 else
                     tr.putChar(c, oy + r, ' ', TextRenderer::BLACK);

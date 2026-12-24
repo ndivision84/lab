@@ -1,0 +1,18 @@
+#include "level.h"
+
+LevelSpec makeLevel29() {
+    LevelSpec s;
+    s.id = 29;
+    s.name = "Clockwork Spiral";
+    s.intro_text = "Level 29 - Spiral (Theta-inspired). One continuous spiral corridor with random branches.";
+    s.loops = 0;
+    s.training = false;
+    s.seed_base = 0x29292929u;
+    s.wall_color = TextRenderer::YELLOW;
+    s.player_color = TextRenderer::BRIGHT_CYAN;
+    s.algo = 18;
+    s.algo_name = "Spiral (Theta-inspired)";
+    s.algo_desc = "All cells are visited in spiral order; consecutive cells are carved as a single winding corridor. Random branches are then opened between adjacent non-consecutive cells to add choices.";
+    s.algo_formula = "E = spiral_path(V) + K branches";
+    return s;
+}
