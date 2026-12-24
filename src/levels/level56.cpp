@@ -1,13 +1,13 @@
 #include "level.h"
 
-LevelSpec makeLevel19() {
+LevelSpec makeLevel56() {
     LevelSpec s;
-    s.id = 19;
+    s.id = 56;
     s.name = "Twilight Hall";
     s.intro_text = "Level 19 - Wilson. Loop-erased random walk in a dim hall.";
     s.loops = 0;
     s.training = false;
-    s.seed_base = 0x19191919u;
+    s.seed_base = 0x56565656u;
     s.wall_color = TextRenderer::LIGHT_GRAY;
     s.player_color = TextRenderer::BRIGHT_CYAN;
     s.algo = 6;

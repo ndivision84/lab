@@ -2,6 +2,20 @@
 #include <string>
 
 LevelSpec makeLevelStub(int id) {
+    if (id % 10 == 9) {
+        LevelSpec s;
+        s.id = id;
+        s.final = true;
+        s.stub = true;
+        std::string id_str = std::to_string(id);
+        if (id < 10) id_str = "0" + id_str;
+        s.name = "Final: Level " + id_str;
+        s.loops = 0;
+        s.training = false;
+        s.seed_base = 0xCAFEBABEu;
+        return s;
+    }
+
     static const char* ADJ[] = {
         "Ancient", "Broken", "Cursed", "Frozen", "Burning", "Hidden", "Lost",
         "Silent", "Shattered", "Crimson", "Obsidian", "Crystal", "Haunted",

@@ -1,14 +1,14 @@
 #include "level.h"
 
-LevelSpec makeLevel39() {
+LevelSpec makeLevel58() {
     LevelSpec s;
-    s.id = 39;
+    s.id = 58;
     s.name = "Interwoven Temple";
     s.intro_text = "Level 39 - Weave. Crossings where you must continue straight (no turn).";
     s.intro_art = "  +---+\n  |   |\n  +---+";
     s.loops = 2;
     s.training = false;
-    s.seed_base = 0x39393939u;
+    s.seed_base = 0x58585858u;
     s.wall_color = TextRenderer::BRIGHT_MAGENTA;
     s.player_color = TextRenderer::BRIGHT_GREEN;
     s.algo = 19;

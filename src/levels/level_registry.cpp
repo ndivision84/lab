@@ -10,7 +10,6 @@ LevelSpec makeLevel(int id) {
     if (id == 6) return makeLevel06();
     if (id == 7) return makeLevel07();
     if (id == 8) return makeLevel08();
-    if (id == 9) return makeLevel09();
     if (id == 10) return makeLevel10();
     if (id == 11) return makeLevel11();
     if (id == 12) return makeLevel12();
@@ -20,7 +19,6 @@ LevelSpec makeLevel(int id) {
     if (id == 16) return makeLevel16();
     if (id == 17) return makeLevel17();
     if (id == 18) return makeLevel18();
-    if (id == 19) return makeLevel19();
     if (id == 20) return makeLevel20();
     if (id == 21) return makeLevel21();
     if (id == 22) return makeLevel22();
@@ -30,7 +28,6 @@ LevelSpec makeLevel(int id) {
     if (id == 26) return makeLevel26();
     if (id == 27) return makeLevel27();
     if (id == 28) return makeLevel28();
-    if (id == 29) return makeLevel29();
     if (id == 30) return makeLevel30();
     if (id == 31) return makeLevel31();
     if (id == 32) return makeLevel32();
@@ -40,11 +37,14 @@ LevelSpec makeLevel(int id) {
     if (id == 36) return makeLevel36();
     if (id == 37) return makeLevel37();
     if (id == 38) return makeLevel38();
-    if (id == 39) return makeLevel39();
     if (id == 40) return makeLevel40();
     if (id == 41) return makeLevel41();
     if (id == 42) return makeLevel42();
     if (id == 43) return makeLevel43();
+    if (id == 44) return makeLevel44();
+    if (id == 56) return makeLevel56();
+    if (id == 57) return makeLevel57();
+    if (id == 58) return makeLevel58();
     if (id == 55) return makeLevel55();
 
         return makeLevelStub(id);

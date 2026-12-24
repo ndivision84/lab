@@ -1,13 +1,13 @@
 #include "level.h"
 
-LevelSpec makeLevel09() {
+LevelSpec makeLevel44() {
     LevelSpec s;
-    s.id = 9;
+    s.id = 44;
     s.name = "Sacred Sanctum";
     s.intro_text = "Level 09 - Wilson. Loop-erased random walk spanning tree.";
     s.loops = 0;
     s.training = false;
-    s.seed_base = 0x09090909u;
+    s.seed_base = 0x44444444u;
     s.wall_color = TextRenderer::LIGHT_GRAY;
     s.player_color = TextRenderer::YELLOW;
     s.algo = 6;
