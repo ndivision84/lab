@@ -17,6 +17,7 @@
 
 #include "text_renderer.h"
 #include "maze.h"
+#include "users.h"
 #include "levels/level.h"
 
 namespace {
@@ -24,14 +25,14 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.15.3";
+constexpr const char* kVersion      = "0.16.0";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
 
 enum class GameState {
     TITLE, INTRO, PLAYING, PAUSED, LEVEL_COMPLETE,
-    QUIT_CONFIRM, SAVE_NAME, LOAD_LIST, LEVEL_MAP
+    QUIT_CONFIRM, SAVE_NAME, LOAD_LIST, LEVEL_MAP, PROFILES
 };
 
 struct Record {
@@ -70,6 +71,11 @@ struct AppState {
     int           selected_level = 1;
     int           map_cursor_level = 1;
     std::string   hero_name = "Player1";
+    Users         users;
+    int           profile_sel = 0;
+    bool          new_user_mode = false;
+    std::string   new_user_input;
+    std::string   profile_error;
     Uint64        play_ms = 0;
     Uint64        last_ticks = 0;
     bool          timer_on = true;
@@ -414,6 +420,42 @@ void drawTopOverlay(TextRenderer& tr, const std::vector<Record>& items) {
     tr.print(8 + (64 - (int)std::strlen(foot)) / 2, 33, foot, TextRenderer::DARK_GRAY);
 }
 
+void drawProfiles(AppState* st) {
+    st->text.beginFrame();
+    drawFrame(st->text);
+    const char* title = "USERS";
+    st->text.print((80 - (int)std::strlen(title)) / 2, 4, title, TextRenderer::YELLOW);
+    if (st->new_user_mode) {
+        char il[80];
+        std::snprintf(il, sizeof(il), "New user: [%-10s]", st->new_user_input.c_str());
+        DialogLine ls[5]; int n = 0;
+        ls[n++] = {il, TextRenderer::BRIGHT_CYAN};
+        ls[n++] = {"", TextRenderer::LIGHT_GRAY};
+        ls[n++] = {"ENTER: create   ESC: cancel", TextRenderer::LIGHT_GRAY};
+        if (!st->profile_error.empty()) ls[n++] = {st->profile_error.c_str(), TextRenderer::BRIGHT_RED};
+        drawDialog(st->text, 40, 18, ls, n, TextRenderer::CYAN);
+        st->text.endFrame();
+        return;
+    }
+    auto& us = st->users.all();
+    for (int i = 0; i < (int)us.size() && i < 20; i++) {
+        bool sel = (i == st->profile_sel);
+        bool cur = (i == st->users.currentIndex());
+        char line[64];
+        std::snprintf(line, sizeof(line), "%s %s %-12s",
+            sel ? ">>" : "  ", cur ? "*" : " ", us[i].name.c_str());
+        uint8_t col = sel ? TextRenderer::BRIGHT_GREEN :
+                      cur ? TextRenderer::BRIGHT_CYAN : TextRenderer::LIGHT_GRAY;
+        st->text.print(20, 8 + i, line, col);
+    }
+    if (!st->profile_error.empty())
+        st->text.print((80 - (int)st->profile_error.size()) / 2, 31,
+                       st->profile_error.c_str(), TextRenderer::BRIGHT_RED);
+    const char* h1 = "Up/Down: select   ENTER: use   [N] New   [D] Delete   [ESC] Back";
+    st->text.print((80 - (int)std::strlen(h1)) / 2, 34, h1, TextRenderer::LIGHT_GRAY);
+    st->text.endFrame();
+}
+
 void drawTitle(AppState* st) {
     st->text.beginFrame();
     drawFrame(st->text);
@@ -441,7 +483,7 @@ void drawTitle(AppState* st) {
     st->text.print((80 - (int)std::strlen(tagline)) / 2, 15, tagline, TextRenderer::LIGHT_GRAY);
 
     char name_line[64];
-    std::snprintf(name_line, sizeof(name_line), " Hero: [ %-10s ]", st->hero_name.c_str());
+    std::snprintf(name_line, sizeof(name_line), " User: [ %-10s ]", st->hero_name.c_str());
     st->text.print((80 - (int)std::strlen(name_line)) / 2, 19, name_line, TextRenderer::BRIGHT_CYAN);
 
     char timer_line[64];
@@ -461,7 +503,7 @@ void drawTitle(AppState* st) {
     const char* prompt = "[ Press ENTER to begin ]";
     st->text.print((80 - (int)std::strlen(prompt)) / 2, 26, prompt, TextRenderer::YELLOW);
 
-    const char* load_hint = "[L] Load game   [M] Level map   [Q] Quit";
+    const char* load_hint = "[L] Load  [M] Map  [U] Users  [Q] Quit";
     st->text.print((80 - (int)std::strlen(load_hint)) / 2, 29, load_hint, TextRenderer::DARK_GRAY);
 
     char footer[64];
@@ -888,6 +930,9 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
 
     top10Load(state);
     state->last_ticks = SDL_GetTicks();
+    state->users.init();
+    state->hero_name = state->users.current().name;
+
     *appstate = state;
     return SDL_APP_CONTINUE;
 }
@@ -913,9 +958,61 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
     }
 
     switch (state->state) {
+        case GameState::PROFILES:
+            if (state->new_user_mode) {
+                if (key == SDLK_ESCAPE) { state->new_user_mode = false; state->profile_error.clear(); break; }
+                if (key == SDLK_BACKSPACE) { if (!state->new_user_input.empty()) state->new_user_input.pop_back(); break; }
+                if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
+                    if (state->new_user_input.empty()) { state->profile_error = "name required"; break; }
+                    if (!state->users.addUser(state->new_user_input)) { state->profile_error = "name exists or invalid"; break; }
+                    int ni = (int)state->users.all().size() - 1;
+                    state->users.selectUser(ni);
+                    state->hero_name = state->users.current().name;
+                    state->profile_sel = ni;
+                    state->new_user_mode = false;
+                    state->profile_error.clear();
+                    break;
+                }
+                appendNameChar(state->new_user_input, key, mod, 10);
+                break;
+            }
+            if (key == SDLK_ESCAPE) { state->state = GameState::TITLE; break; }
+            if (key == SDLK_UP) { int n = (int)state->users.all().size(); if (n > 0) state->profile_sel = (state->profile_sel - 1 + n) % n; break; }
+            if (key == SDLK_DOWN) { int n = (int)state->users.all().size(); if (n > 0) state->profile_sel = (state->profile_sel + 1) % n; break; }
+            if (key == SDLK_N) { state->new_user_input = ""; state->new_user_mode = true; state->profile_error.clear(); break; }
+            if (key == SDLK_D) {
+                if (state->users.all().size() <= 1) { state->profile_error = "cannot delete the only user"; break; }
+                if (state->profile_sel >= 0 && state->profile_sel < (int)state->users.all().size()
+                    && state->users.all()[state->profile_sel].name == "Player1") {
+                    state->profile_error = "Player1 is protected"; break;
+                }
+                if (!state->users.deleteUser(state->profile_sel)) { state->profile_error = "delete failed"; break; }
+                int n = (int)state->users.all().size();
+                if (state->profile_sel >= n) state->profile_sel = n - 1;
+                state->hero_name = state->users.current().name;
+                state->profile_error.clear();
+                break;
+            }
+            if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
+                if (state->profile_sel >= 0 && state->profile_sel < (int)state->users.all().size()) {
+                    state->users.selectUser(state->profile_sel);
+                    state->hero_name = state->users.current().name;
+                    state->state = GameState::TITLE;
+                }
+                break;
+            }
+            break;
+
         case GameState::TITLE:
             if (key == SDLK_ESCAPE || key == SDLK_Q) return SDL_APP_SUCCESS;
             if (key == SDLK_T) { state->timer_on = !state->timer_on; break; }
+            if (key == SDLK_U) {
+                state->profile_sel = state->users.currentIndex();
+                state->new_user_mode = false;
+                state->profile_error.clear();
+                state->state = GameState::PROFILES;
+                break;
+            }
             if (key == SDLK_L) {
                 state->save_list = listSaves();
                 state->save_list_sel = 0;
@@ -949,12 +1046,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
                 state->state = GameState::INTRO;
                 break;
             }
-            if (key == SDLK_BACKSPACE) {
-                if (!state->hero_name.empty()) state->hero_name.pop_back();
-                break;
-            }
-            appendNameChar(state->hero_name, key, mod, 10);
-            break;
+                        break;
 
         case GameState::INTRO:
             if (key == SDLK_ESCAPE) { state->state = GameState::TITLE; break; }
@@ -1175,6 +1267,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
     switch (state->state) {
         case GameState::TITLE:          drawTitle(state); break;
+        case GameState::PROFILES:       drawProfiles(state); break;
         case GameState::LEVEL_MAP:      drawLevelMap(state); break;
         case GameState::INTRO:          drawIntro(state); break;
         case GameState::PLAYING:        drawPlaying(state); break;
