@@ -30,6 +30,9 @@ public:
     bool addUser(const std::string& name);
     bool deleteUser(int idx);
     bool selectUser(int idx);
+    bool isCompleted(int id) const;
+    void markCompleted(int id);
+    bool isFinalUnlocked(int id) const;
     bool save() { return saveFile(); }
 
 private:
@@ -126,6 +129,31 @@ inline bool Users::selectUser(int idx) {
     if (idx < 0 || idx >= (int)users_.size()) return false;
     current_ = idx;
     return saveFile();
+}
+
+inline bool Users::isCompleted(int id) const {
+    if (id <= 0 || id > 99) return false;
+    const auto& u = users_[current_];
+    if (id < 64) return ((u.progress_lo >> id) & 1ULL) != 0;
+    return ((u.progress_hi >> (id - 64)) & 1ULL) != 0;
+}
+
+inline void Users::markCompleted(int id) {
+    if (id <= 0 || id > 99) return;
+    auto& u = users_[current_];
+    if (id < 64) u.progress_lo |= (1ULL << id);
+    else u.progress_hi |= (1ULL << (id - 64));
+}
+
+inline bool Users::isFinalUnlocked(int id) const {
+    if (id <= 0 || id > 99 || id % 10 != 9) return false;
+    int base = (id / 10) * 10;
+    for (int i = 0; i < 9; i++) {
+        int lid = base + i;
+        if (lid == 0) continue;
+        if (!isCompleted(lid)) return false;
+    }
+    return true;
 }
 
 inline bool Users::saveFile() {

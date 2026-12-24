@@ -25,7 +25,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.16.1";
+constexpr const char* kVersion      = "0.16.2";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -493,9 +493,23 @@ void drawTitle(AppState* st) {
 
     LevelSpec sel_spec = makeLevel(st->selected_level);
     char level_line[80];
-    std::snprintf(level_line, sizeof(level_line), " Level: [ %d. %-20.20s ]",
-                  st->selected_level, sel_spec.name.c_str());
-    st->text.print((80 - (int)std::strlen(level_line)) / 2, 24, level_line, TextRenderer::BRIGHT_GREEN);
+    const char* tag = "";
+    uint8_t level_col = TextRenderer::BRIGHT_GREEN;
+    if (sel_spec.final) {
+        if (st->users.isFinalUnlocked(st->selected_level)) {
+            tag = " [OPEN]";
+            level_col = TextRenderer::YELLOW;
+        } else {
+            tag = " [LOCKED]";
+            level_col = TextRenderer::BRIGHT_RED;
+        }
+    } else if (st->users.isCompleted(st->selected_level)) {
+        tag = " [DONE]";
+        level_col = TextRenderer::BRIGHT_CYAN;
+    }
+    std::snprintf(level_line, sizeof(level_line), " Level: [ %d. %-20.20s%s ]",
+                  st->selected_level, sel_spec.name.c_str(), tag);
+    st->text.print((80 - (int)std::strlen(level_line)) / 2, 24, level_line, level_col);
 
     const char* level_hint = " Up/Down: select level";
     st->text.print((80 - (int)std::strlen(level_hint)) / 2, 25, level_hint, TextRenderer::DARK_GRAY);
@@ -544,14 +558,22 @@ void drawLevelMap(AppState* st) {
             std::snprintf(cell, sizeof(cell), " %02d ", lv);
 
             uint8_t color;
-            if (lv == 0) color = TextRenderer::DARK_GRAY;
-            else if (lv <= kMaxSelectableLevel) color = TextRenderer::BRIGHT_GREEN;
-            else color = TextRenderer::YELLOW;
+            bool is_final = (lv % 10 == 9);
+            if (lv == 0) {
+                color = TextRenderer::DARK_GRAY;
+            } else if (is_final) {
+                color = st->users.isFinalUnlocked(lv)
+                    ? TextRenderer::YELLOW
+                    : TextRenderer::BRIGHT_RED;
+            } else if (st->users.isCompleted(lv)) {
+                color = TextRenderer::BRIGHT_CYAN;
+            } else {
+                color = TextRenderer::BRIGHT_GREEN;
+            }
 
             bool selected = (lv == st->map_cursor_level);
             if (selected) {
-                uint8_t bg = (lv == 0) ? TextRenderer::DARK_GRAY :
-                             (lv <= kMaxSelectableLevel) ? TextRenderer::BRIGHT_GREEN : TextRenderer::YELLOW;
+                uint8_t bg = color;
                 for (int k = 0; k < 4; k++) st->text.fillCell(x + 1 + k, y, bg);
                 for (int k = 0; k < 4; k++) st->text.putChar(x + 1 + k, y, cell[k], TextRenderer::BLACK);
             } else {
@@ -565,7 +587,7 @@ void drawLevelMap(AppState* st) {
 
     const char* hint1 = "Arrows: move   ENTER: select   M/ESC: back";
     st->text.print((80 - (int)std::strlen(hint1)) / 2, y0 + 13, hint1, TextRenderer::LIGHT_GRAY);
-    const char* legend = "green - available   yellow - locked   gray - n/a";
+    const char* legend = "green=avail   cyan=done   yellow=open   red=locked   gray=n/a";
     st->text.print((80 - (int)std::strlen(legend)) / 2, y0 + 15, legend, TextRenderer::DARK_GRAY);
 
     st->text.endFrame();
@@ -585,8 +607,21 @@ void drawIntro(AppState* st) {
     st->text.print((80 - (int)std::strlen(name)) / 2, 6, name, TextRenderer::BRIGHT_GREEN);
 
     if (st->level_spec.stub) {
-        const char* cs = "Coming soon";
-        st->text.print((80 - (int)std::strlen(cs)) / 2, 20, cs, TextRenderer::BRIGHT_CYAN);
+        const char* cs;
+        uint8_t cs_col;
+        if (st->level_spec.final) {
+            if (st->users.isFinalUnlocked(st->level)) {
+                cs = "Unlocked - content coming soon";
+                cs_col = TextRenderer::YELLOW;
+            } else {
+                cs = "LOCKED: complete this decade first";
+                cs_col = TextRenderer::BRIGHT_RED;
+            }
+        } else {
+            cs = "Coming soon";
+            cs_col = TextRenderer::BRIGHT_CYAN;
+        }
+        st->text.print((80 - (int)std::strlen(cs)) / 2, 20, cs, cs_col);
         const char* ch = "ESC: back to title";
         st->text.print((80 - (int)std::strlen(ch)) / 2, 22, ch, TextRenderer::DARK_GRAY);
         st->text.endFrame();
@@ -1127,6 +1162,8 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
             }
             if (state->maze.isLevelComplete()) {
                 state->state = GameState::LEVEL_COMPLETE;
+                    state->users.markCompleted(state->level);
+                    state->users.save();
                 Record rec;
                 rec.rating = state->maze.rating();
                 rec.level = state->level;
