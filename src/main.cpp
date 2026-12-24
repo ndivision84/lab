@@ -24,7 +24,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.14.2";
+constexpr const char* kVersion      = "0.15.0";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -529,26 +529,54 @@ void drawLevelMap(AppState* st) {
     st->text.endFrame();
 }
 
+int printWrapped(TextRenderer& tr, int x, int y, int max_w, const char* text, uint8_t color);
+
 void drawIntro(AppState* st) {
     st->text.beginFrame();
     drawFrame(st->text);
 
-    char l1[80], l2[80];
+    char l1[80];
     std::snprintf(l1, sizeof(l1), "LEVEL %d", st->level);
-    std::snprintf(l2, sizeof(l2), "%s", st->level_spec.name.c_str());
+    st->text.print((80 - (int)std::strlen(l1)) / 2, 4, l1, TextRenderer::YELLOW);
 
-    st->text.print((80 - (int)std::strlen(l1)) / 2, 14, l1, TextRenderer::YELLOW);
-    st->text.print((80 - (int)std::strlen(l2)) / 2, 17, l2, TextRenderer::BRIGHT_GREEN);
+    const char* name = st->level_spec.name.c_str();
+    st->text.print((80 - (int)std::strlen(name)) / 2, 6, name, TextRenderer::BRIGHT_GREEN);
 
     if (st->level_spec.stub) {
         const char* cs = "Coming soon";
-        st->text.print((80 - (int)std::strlen(cs)) / 2, 24, cs, TextRenderer::BRIGHT_CYAN);
+        st->text.print((80 - (int)std::strlen(cs)) / 2, 20, cs, TextRenderer::BRIGHT_CYAN);
         const char* ch = "ESC: back to title";
-        st->text.print((80 - (int)std::strlen(ch)) / 2, 26, ch, TextRenderer::DARK_GRAY);
-    } else {
-        const char* ps = "Press SPACE to start";
-        st->text.print((80 - (int)std::strlen(ps)) / 2, 24, ps, TextRenderer::LIGHT_GRAY);
+        st->text.print((80 - (int)std::strlen(ch)) / 2, 22, ch, TextRenderer::DARK_GRAY);
+        st->text.endFrame();
+        return;
     }
+
+    int y = 9;
+    if (!st->level_spec.intro_art.empty()) {
+        std::string art = st->level_spec.intro_art;
+        size_t pos = 0;
+        while (pos <= art.size()) {
+            size_t nl = art.find('\n', pos);
+            std::string line = (nl == std::string::npos) ? art.substr(pos) : art.substr(pos, nl - pos);
+            if (!line.empty()) {
+                int x = (80 - (int)line.size()) / 2;
+                if (x < 1) x = 1;
+                st->text.print(x, y, line.c_str(), TextRenderer::BRIGHT_CYAN);
+            }
+            y++;
+            if (nl == std::string::npos) break;
+            pos = nl + 1;
+        }
+        y++;
+    }
+
+    if (!st->level_spec.intro_text.empty()) {
+        y = printWrapped(st->text, 10, y, 60, st->level_spec.intro_text.c_str(), TextRenderer::LIGHT_GRAY);
+        y++;
+    }
+
+    const char* ps = "Press SPACE to start";
+    st->text.print((80 - (int)std::strlen(ps)) / 2, 34, ps, TextRenderer::YELLOW);
 
     st->text.endFrame();
 }
