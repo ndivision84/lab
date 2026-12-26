@@ -44,7 +44,7 @@ LevelSpec makeLevelStub(int id) {
     }
 
     struct AlgoInfo { const char* name; const char* desc; const char* formula; };
-    static const AlgoInfo ALGOS[25] = {
+    static const AlgoInfo ALGOS[29] = {
         {"Recursive Backtracking (DFS)", "Depth-first search with a stack; produces a perfect maze (one path).", "E = DFS_tree(V) + R_K"},
         {"Randomized Prim", "Frontier-based expansion; bushy perfect maze with many short dead-ends.", "E = MST(V) by frontier expansion"},
         {"Randomized Kruskal", "Shuffled walls joined by union-find; even, noise-like perfect maze.", "E = MST(V) by union-find on shuffled walls"},
@@ -69,10 +69,15 @@ LevelSpec makeLevelStub(int id) {
         {"Vertical Sidewinder", "Sidewinder by columns; vertical corridors with sparse western doors.", "E = span(V) by column runs + west connections"},
         {"Growing Tree (oldest)", "Active-set growth, always pick the oldest cell; BFS-like wave.", "E = T(V), T = growing tree (oldest pick)"},
         {"Growing Tree (mixed)", "Active-set growth with 50/50 oldest/latest pick; hybrid character.", "E = T(V), T = growing tree (mixed pick)"},
-        {"Comb", "Parallel horizontal corridors connected by sparse vertical doors.", "E = corridors(V) + K vertical doors"}
-    };
+        {"Comb", "Parallel horizontal corridors connected by sparse vertical doors.", "E = corridors(V) + K vertical doors"},
+    
+        {"Circular Theta (spiral doors)", "Concentric rectangular rings with a single rotating door per ring; spiral-like flow.", "E = rings(V) + spiral doors"},
+        {"Serpentine (zigzag)", "Long boustrophedon corridors with sparse cross passages.", "E = zigzag(V) + K cross doors"},
+        {"Mondrian (Treemap)", "Recursive random (non-midpoint) splits with one door per wall; proportional rectangles.", "E = mondrian_split(rect) with one door per wall"},
+        {"Symmetric Mirror", "DFS on left half, mirrored to the right; axis of symmetry at midline.", "E = mirror(DFS_tree(V/2))"},
+};
 
-    static const uint8_t WALLS[25] = {
+    static const uint8_t WALLS[29] = {
         TextRenderer::DARK_GRAY, TextRenderer::BRIGHT_CYAN, TextRenderer::DARK_GRAY,
         TextRenderer::BROWN, TextRenderer::BRIGHT_BLUE, TextRenderer::BLUE,
         TextRenderer::LIGHT_GRAY, TextRenderer::BRIGHT_MAGENTA,
@@ -81,9 +86,14 @@ LevelSpec makeLevelStub(int id) {
         TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_MAGENTA, TextRenderer::BLUE,
         TextRenderer::BRIGHT_CYAN, TextRenderer::YELLOW, TextRenderer::BRIGHT_MAGENTA,
         TextRenderer::BRIGHT_BLUE, TextRenderer::DARK_GRAY, TextRenderer::BRIGHT_GREEN,
-        TextRenderer::CYAN, TextRenderer::BROWN
-    };
-    static const uint8_t PLAYERS[25] = {
+        TextRenderer::CYAN, TextRenderer::BROWN,
+    
+        TextRenderer::YELLOW,
+        TextRenderer::BRIGHT_GREEN,
+        TextRenderer::BRIGHT_MAGENTA,
+        TextRenderer::BRIGHT_BLUE,
+};
+    static const uint8_t PLAYERS[29] = {
         TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_MAGENTA,
         TextRenderer::YELLOW, TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_CYAN,
         TextRenderer::YELLOW, TextRenderer::WHITE, TextRenderer::BRIGHT_GREEN,
@@ -92,8 +102,13 @@ LevelSpec makeLevelStub(int id) {
         TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_GREEN, TextRenderer::WHITE,
         TextRenderer::BRIGHT_CYAN, TextRenderer::BRIGHT_GREEN, TextRenderer::YELLOW,
         TextRenderer::BRIGHT_GREEN, TextRenderer::WHITE, TextRenderer::BRIGHT_MAGENTA,
-        TextRenderer::BRIGHT_CYAN
-    };
+        TextRenderer::BRIGHT_CYAN,
+    
+        TextRenderer::BRIGHT_CYAN,
+        TextRenderer::WHITE,
+        TextRenderer::YELLOW,
+        TextRenderer::BRIGHT_GREEN,
+};
 
     LevelSpec s;
     s.id = id;
@@ -101,7 +116,7 @@ LevelSpec makeLevelStub(int id) {
     s.stub = false;
     s.loops = 0;
     s.seed_base = 0xCAFEBABEu;
-    s.algo = id % 25;
+    s.algo = id % 29;
     s.algo_name = ALGOS[s.algo].name;
     s.algo_desc = ALGOS[s.algo].desc;
     s.algo_formula = ALGOS[s.algo].formula;

@@ -103,6 +103,11 @@ private:
     void genGrowingTreeOldest();
     void genGrowingTreeMixed();
     void genComb();
+    void genCircularTheta();
+    void genSerpentine();
+    void genMondrian();
+    void mondrianSplit(int c0, int r0, int c1, int r1);
+    void genSymmetricMirror();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -171,6 +176,10 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 22: genGrowingTreeOldest(); break;
         case 23: genGrowingTreeMixed(); break;
         case 24: genComb(); break;
+        case 25: genCircularTheta(); break;
+        case 26: genSerpentine(); break;
+        case 27: genMondrian(); break;
+        case 28: genSymmetricMirror(); break;
         default: genDFS(); break;
     }
 
@@ -1305,6 +1314,145 @@ inline void Maze::genComb() {
             int W = (COLS - 1) / 2;
             int cw = (int)(rng() % (unsigned)W);
             wall_[r][2 * cw + 1] = false;
+        }
+    }
+}
+
+
+inline void Maze::genCircularTheta() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+    int dir = 0;
+    bool first = true;
+    for (int k = 0; ; k++) {
+        int c0 = 1 + 2 * k, r0 = 1 + 2 * k;
+        int c1 = COLS - 2 - 2 * k, r1 = ROWS - 2 - 2 * k;
+        if (c0 > c1 || r0 > r1) break;
+        for (int c = c0; c < c1; c += 2) wall_[r0][c + 1] = false;
+        for (int r = r0; r < r1; r += 2) wall_[r + 1][c1] = false;
+        for (int c = c1; c > c0; c -= 2) wall_[r1][c - 1] = false;
+        for (int r = r1; r > r0; r -= 2) wall_[r - 1][c0] = false;
+        if (!first) {
+            if (dir == 0) {
+                int n = (c1 - c0) / 2 + 1;
+                if (n > 0) { int c = c0 + 2 * (int)(rng() % (unsigned)n); wall_[r0 - 1][c] = false; }
+            } else if (dir == 1) {
+                int n = (r1 - r0) / 2 + 1;
+                if (n > 0) { int r = r0 + 2 * (int)(rng() % (unsigned)n); wall_[r][c1 + 1] = false; }
+            } else if (dir == 2) {
+                int n = (c1 - c0) / 2 + 1;
+                if (n > 0) { int c = c0 + 2 * (int)(rng() % (unsigned)n); wall_[r1 + 1][c] = false; }
+            } else {
+                int n = (r1 - r0) / 2 + 1;
+                if (n > 0) { int r = r0 + 2 * (int)(rng() % (unsigned)n); wall_[r][c0 - 1] = false; }
+            }
+            dir = (dir + 1) % 4;
+        }
+        first = false;
+    }
+    ensureConnectivity();
+}
+
+inline void Maze::genSerpentine() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 2; c += 2) wall_[r][c + 1] = false;
+        if (r + 2 < ROWS - 1) {
+            bool go_right = (((r - 1) / 2) % 2 == 0);
+            int cc = go_right ? (COLS - 2) : 1;
+            wall_[r + 1][cc] = false;
+        }
+    }
+    int extra = 10 + (int)(rng() % 11);
+    for (int i = 0; i < extra; i++) {
+        int r = 2 * (int)(rng() % ((ROWS - 1) / 2)) + 1;
+        int c = 2 * (int)(rng() % ((COLS - 1) / 2)) + 1;
+        if (r + 1 < ROWS - 1 && wall_[r + 1][c]) wall_[r + 1][c] = false;
+    }
+}
+
+inline void Maze::mondrianSplit(int c0, int r0, int c1, int r1) {
+    int w = (c1 - c0) / 2 + 1;
+    int h = (r1 - r0) / 2 + 1;
+    if (w < 2 && h < 2) return;
+    bool horizontal;
+    if (w > h * 2) horizontal = false;
+    else if (h > w * 2) horizontal = true;
+    else horizontal = (rng() & 1) != 0;
+    if (!horizontal) {
+        int max_w = w - 1;
+        if (max_w < 1) return;
+        int split_w = 1 + (int)(rng() % (unsigned)max_w);
+        int cw = c0 + 2 * split_w - 1;
+        if (cw <= c0 || cw >= c1) return;
+        for (int r = r0; r <= r1; r++) wall_[r][cw] = true;
+        int door_r = r0 + 2 * (int)(rng() % (unsigned)h);
+        if (door_r <= r1) wall_[door_r][cw] = false;
+        mondrianSplit(c0, r0, cw - 1, r1);
+        mondrianSplit(cw + 1, r0, c1, r1);
+    } else {
+        int max_h = h - 1;
+        if (max_h < 1) return;
+        int split_h = 1 + (int)(rng() % (unsigned)max_h);
+        int rw = r0 + 2 * split_h - 1;
+        if (rw <= r0 || rw >= r1) return;
+        for (int c = c0; c <= c1; c++) wall_[rw][c] = true;
+        int door_c = c0 + 2 * (int)(rng() % (unsigned)w);
+        if (door_c <= c1) wall_[rw][door_c] = false;
+        mondrianSplit(c0, r0, c1, rw - 1);
+        mondrianSplit(c0, rw + 1, c1, r1);
+    }
+}
+
+inline void Maze::genMondrian() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+    mondrianSplit(1, 1, COLS - 2, ROWS - 2);
+}
+
+inline void Maze::genSymmetricMirror() {
+    int mid_col = (COLS - 1) / 2;
+    if (mid_col % 2 == 0) mid_col++;
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c <= mid_col; c += 2)
+            wall_[r][c] = false;
+    struct Cell { int c, r; };
+    Cell stack[1024];
+    int sp = 0;
+    stack[sp++] = {1, 1};
+    wall_[1][1] = false;
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+    while (sp > 0) {
+        Cell cur = stack[sp - 1];
+        int dirs[4] = {0, 1, 2, 3};
+        for (int i = 3; i > 0; i--) {
+            int j = (int)(rng() % (unsigned)(i + 1));
+            int t = dirs[i]; dirs[i] = dirs[j]; dirs[j] = t;
+        }
+        bool moved = false;
+        for (int k = 0; k < 4; k++) {
+            int d = dirs[k];
+            int nc = cur.c + dc[d], nr = cur.r + dr[d];
+            if (nc > 0 && nc <= mid_col && nr > 0 && nr < ROWS - 1 && wall_[nr][nc]) {
+                wall_[cur.r + dr[d] / 2][cur.c + dc[d] / 2] = false;
+                wall_[nr][nc] = false;
+                stack[sp++] = {nc, nr};
+                moved = true;
+                break;
+            }
+        }
+        if (!moved) sp--;
+    }
+    for (int r = 1; r < ROWS - 1; r++) {
+        for (int c = 1; c < mid_col; c++) {
+            int mc = 2 * mid_col - c;
+            if (mc >= COLS - 1) continue;
+            wall_[r][mc] = wall_[r][c];
         }
     }
 }
