@@ -99,6 +99,10 @@ private:
     void genWeave();
     void genVoronoi();
     void ensureConnectivity();
+    void genVerticalSidewinder();
+    void genGrowingTreeOldest();
+    void genGrowingTreeMixed();
+    void genComb();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -163,6 +167,10 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 18: genSpiral(); break;
         case 19: genWeave(); break;
         case 20: genVoronoi(); break;
+        case 21: genVerticalSidewinder(); break;
+        case 22: genGrowingTreeOldest(); break;
+        case 23: genGrowingTreeMixed(); break;
+        case 24: genComb(); break;
         default: genDFS(); break;
     }
 
@@ -1185,6 +1193,118 @@ inline void Maze::ensureConnectivity() {
             wall_[rr + step / 2][cc] = false;
             wall_[nr][cc] = false;
             rr = nr;
+        }
+    }
+}
+
+
+inline void Maze::genVerticalSidewinder() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+
+    for (int c = 1; c < COLS - 1; c += 2) {
+        int run_start = 1;
+        bool at_west = (c == 1);
+        for (int r = 1; r < ROWS - 1; r += 2) {
+            bool at_south = (r + 2 >= ROWS - 1);
+            bool carve_south = false;
+            if (!at_south)
+                carve_south = at_west ? true : ((rng() & 1u) == 0);
+            if (carve_south) {
+                wall_[r + 1][c] = false;
+            } else {
+                int run_len = (r - run_start) / 2 + 1;
+                int pick = run_start + 2 * (int)(rng() % (unsigned)run_len);
+                if (!at_west) wall_[pick][c - 1] = false;
+                run_start = r + 2;
+            }
+        }
+    }
+}
+
+inline void Maze::genGrowingTreeOldest() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+    struct Cell { int c, r; };
+    Cell active[COLS * ROWS];
+    int an = 0;
+    bool in_maze[ROWS][COLS] = {};
+    in_maze[start_row_][start_col_] = true;
+    active[an++] = {start_col_, start_row_};
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+    while (an > 0) {
+        Cell cur = active[0];
+        int nbrs[4]; int nn = 0;
+        for (int k = 0; k < 4; k++) {
+            int nc = cur.c + dc[k], nr = cur.r + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && !in_maze[nr][nc])
+                nbrs[nn++] = k;
+        }
+        if (nn == 0) {
+            for (int i = 1; i < an; i++) active[i - 1] = active[i];
+            an--;
+            continue;
+        }
+        int k = nbrs[(int)(rng() % (unsigned)nn)];
+        int nc = cur.c + dc[k], nr = cur.r + dr[k];
+        in_maze[nr][nc] = true;
+        wall_[(cur.r + nr) / 2][(cur.c + nc) / 2] = false;
+        active[an++] = {nc, nr};
+    }
+}
+
+inline void Maze::genGrowingTreeMixed() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+    struct Cell { int c, r; };
+    Cell active[COLS * ROWS];
+    int an = 0;
+    bool in_maze[ROWS][COLS] = {};
+    in_maze[start_row_][start_col_] = true;
+    active[an++] = {start_col_, start_row_};
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+    while (an > 0) {
+        int idx = ((rng() & 1u) == 0) ? 0 : (an - 1);
+        Cell cur = active[idx];
+        int nbrs[4]; int nn = 0;
+        for (int k = 0; k < 4; k++) {
+            int nc = cur.c + dc[k], nr = cur.r + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && !in_maze[nr][nc])
+                nbrs[nn++] = k;
+        }
+        if (nn == 0) {
+            active[idx] = active[an - 1];
+            an--;
+            continue;
+        }
+        int k = nbrs[(int)(rng() % (unsigned)nn)];
+        int nc = cur.c + dc[k], nr = cur.r + dr[k];
+        in_maze[nr][nc] = true;
+        wall_[(cur.r + nr) / 2][(cur.c + nc) / 2] = false;
+        active[an++] = {nc, nr};
+    }
+}
+
+inline void Maze::genComb() {
+    for (int r = 1; r < ROWS - 1; r += 2)
+        for (int c = 1; c < COLS - 1; c += 2)
+            wall_[r][c] = false;
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            if (c + 2 < COLS - 1) wall_[r][c + 1] = false;
+        }
+    }
+    for (int r = 2; r < ROWS - 1; r += 2) {
+        int doors = 2 + (int)(rng() % 3);
+        for (int d = 0; d < doors; d++) {
+            int W = (COLS - 1) / 2;
+            int cw = (int)(rng() % (unsigned)W);
+            wall_[r][2 * cw + 1] = false;
         }
     }
 }
