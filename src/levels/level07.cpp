@@ -3,7 +3,7 @@
 LevelSpec makeLevel07() {
     LevelSpec s;
     s.id = 7;
-    s.name = "Wandering Nexus";
+    s.name = "Yggdrasil's Growing Root";
     s.intro_text = "Level 07 - Growing Tree. Active-set growth with random pick.";
     s.loops = 0;
     s.training = false;

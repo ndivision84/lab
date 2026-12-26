@@ -3,7 +3,7 @@
 LevelSpec makeLevel56() {
     LevelSpec s;
     s.id = 56;
-    s.name = "Twilight Hall";
+    s.name = "Mokosh's Even Threads";
     s.intro_text = "Level 19 - Wilson. Loop-erased random walk in a dim hall.";
     s.loops = 0;
     s.training = false;

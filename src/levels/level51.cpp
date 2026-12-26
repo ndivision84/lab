@@ -3,7 +3,7 @@
 LevelSpec makeLevel51() {
     LevelSpec s;
     s.id = 51;
-    s.name = "Archipelago of Fate";
+    s.name = "Buyan's Floating Isles";
     s.intro_text = "Level 51 - Archipelago. Islands of open space separated by narrow passages.";
     s.intro_art = "  ~~~  ~~~\n  ~~~  ~~~ ";
     s.loops = 0;

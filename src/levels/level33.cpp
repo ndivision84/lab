@@ -3,7 +3,7 @@
 LevelSpec makeLevel33() {
     LevelSpec s;
     s.id = 33;
-    s.name = "Burning Sanctum";
+    s.name = "Perun's Thunder Hunt";
     s.intro_text = "Level 33 - Hunt-and-Kill. Random walk and grid hunt in a sanctum of fire.";
     s.intro_art = "   /\\_/\\\n  ( o.o )\n   > ^ <";
     s.loops = 0;

@@ -3,7 +3,7 @@
 LevelSpec makeLevel30() {
     LevelSpec s;
     s.id = 30;
-    s.name = "Interwoven Halls";
+    s.name = "Bifrost's Weaving Path";
     s.intro_text = "Level 30 - Weave. Crossings where you must continue straight (no turn).";
     s.loops = 2;
     s.training = false;

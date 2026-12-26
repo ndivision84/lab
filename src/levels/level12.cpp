@@ -3,7 +3,7 @@
 LevelSpec makeLevel12() {
     LevelSpec s;
     s.id = 12;
-    s.name = "Spire";
+    s.name = "Svetovid's Four Rings";
     s.intro_text = "Level 12 - Concentric Rings. Nested rectangular rings with sparse radial doors.";
     s.loops = 0;
     s.training = false;

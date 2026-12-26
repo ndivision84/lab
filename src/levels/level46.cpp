@@ -3,7 +3,7 @@
 LevelSpec makeLevel46() {
     LevelSpec s;
     s.id = 46;
-    s.name = "Prism Nexus";
+    s.name = "Tyr's Broken Oath";
     s.intro_text = "Level 46 - Growing Tree (mixed). A prismatic nexus where paths fork in both directions.";
     s.intro_art = "  /\\\n /  \\\n \\  /\n  \\/ ";
     s.loops = 0;

@@ -3,7 +3,7 @@
 LevelSpec makeLevel10() {
     LevelSpec s;
     s.id = 10;
-    s.name = "Void Labyrinth";
+    s.name = "Loki's Woven Web";
     s.intro_text = "Level 10 - Braid. DFS tree with every dead-end removed.";
     s.loops = 0;
     s.training = false;

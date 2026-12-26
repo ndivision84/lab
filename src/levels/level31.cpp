@@ -3,7 +3,7 @@
 LevelSpec makeLevel31() {
     LevelSpec s;
     s.id = 31;
-    s.name = "Shattered Realms";
+    s.name = "Alatyr's Broken Lands";
     s.intro_text = "Level 31 - Voronoi rooms. Blobs connected by narrow doors.";
     s.loops = 0;
     s.training = false;

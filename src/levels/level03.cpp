@@ -3,7 +3,7 @@
 LevelSpec makeLevel03() {
     LevelSpec s;
     s.id = 3;
-    s.name = "Cyber Station";
+    s.name = "Perun's Iron Comb";
     s.intro_text = "Year 2150. Orbital station Nova. Hack five data cores, grab the access key, and reach the escape pod.";
     s.intro_art = "  /\\  /\\  \n /  \\/  \\ \n|  o  o  |\n \\______/ ";
     s.loops = 0;

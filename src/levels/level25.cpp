@@ -3,7 +3,7 @@
 LevelSpec makeLevel25() {
     LevelSpec s;
     s.id = 25;
-    s.name = "Eternal Core";
+    s.name = "Odin's Hunting Ravens";
     s.intro_text = "Level 25 - Hunt-and-Kill. Random walk plus grid hunt.";
     s.loops = 0;
     s.training = false;

@@ -3,7 +3,7 @@
 LevelSpec makeLevel37() {
     LevelSpec s;
     s.id = 37;
-    s.name = "Emerald Nexus";
+    s.name = "Stribog's Tilted Winds";
     s.intro_text = "Level 37 - Binary Tree. A diagonal flow of green corridors.";
     s.intro_art = "  /\\/\\\n /    \\\n|  <>  |\n \\____/";
     s.loops = 0;

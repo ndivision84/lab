@@ -25,7 +25,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.17.5";
+constexpr const char* kVersion      = "0.17.6";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -511,7 +511,7 @@ void drawTitle(AppState* st) {
         tag = " [DONE]";
         level_col = TextRenderer::BRIGHT_CYAN;
     }
-    std::snprintf(level_line, sizeof(level_line), " Level: [ %d. %-20.20s%s ]",
+    std::snprintf(level_line, sizeof(level_line), " Level: [ %d. %-30.30s%s ]",
                   st->selected_level, sel_spec.name.c_str(), tag);
     st->text.print((80 - (int)std::strlen(level_line)) / 2, 24, level_line, level_col);
 
@@ -774,7 +774,7 @@ void drawPlaying(AppState* st) {
 
     char hud[81];
     std::snprintf(hud, sizeof(hud),
-                  "L%d:%-10.10s A:%d/%d K:%c S:%d(%d) T:%s i:Info",
+                  "L%d:%-15.15s A:%d/%d K:%c S:%d(%d) T:%s i:Info",
                   st->level, st->level_spec.name.c_str(),
                   st->maze.artifactsCollected(), st->maze.artifactsTotal(),
                   st->maze.isKeyActive() ? 'Y' : (st->maze.hasKey() ? 'I' : 'N'),

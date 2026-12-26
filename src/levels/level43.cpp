@@ -3,7 +3,7 @@
 LevelSpec makeLevel43() {
     LevelSpec s;
     s.id = 43;
-    s.name = "Obsidian Sanctum";
+    s.name = "Veles's Dark Vault";
     s.intro_text = "Level 43 - Randomized Kruskal. Shuffled walls joined by union-find.";
     s.intro_art = "  _/\\_\n (    )\n  \\__/";
     s.loops = 0;

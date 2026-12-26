@@ -3,7 +3,7 @@
 LevelSpec makeLevel45() {
     LevelSpec s;
     s.id = 45;
-    s.name = "Timeless Gallery";
+    s.name = "Njord's Slow Tide";
     s.intro_text = "Level 45 - Growing Tree (oldest). A slow wave of corridors across a timeless gallery.";
     s.intro_art = "  .--.\n  |  |\n  '--' ";
     s.loops = 0;

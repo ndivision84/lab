@@ -3,7 +3,7 @@
 LevelSpec makeLevel23() {
     LevelSpec s;
     s.id = 23;
-    s.name = "Crimson Labyrinth";
+    s.name = "Veles's Slow River";
     s.intro_text = "Level 23 - Eller. Row-by-row union-find maze with no directional bias.";
     s.loops = 0;
     s.training = false;

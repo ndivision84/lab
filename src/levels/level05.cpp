@@ -3,7 +3,7 @@
 LevelSpec makeLevel05() {
     LevelSpec s;
     s.id = 5;
-    s.name = "Obsidian Vault";
+    s.name = "Odin's Shuffled Runes";
     s.intro_text = "Level 05 - Randomized Kruskal. Shuffled walls joined by union-find.";
     s.loops = 0;
     s.training = false;

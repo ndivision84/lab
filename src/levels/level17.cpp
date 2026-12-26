@@ -3,7 +3,7 @@
 LevelSpec makeLevel17() {
     LevelSpec s;
     s.id = 17;
-    s.name = "Emerald Observatory";
+    s.name = "Freyja's Spiral Hall";
     s.intro_text = "Level 17 - Circular Theta. Nested rings with rotating doors in a green observatory.";
     s.loops = 0;
     s.training = false;

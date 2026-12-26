@@ -3,7 +3,7 @@
 LevelSpec makeLevel20() {
     LevelSpec s;
     s.id = 20;
-    s.name = "Astral Spire";
+    s.name = "Svetovid's Ringed Gate";
     s.intro_text = "Level 20 - Concentric Rings. Nested rectangular rings with sparse radial doors.";
     s.loops = 0;
     s.training = false;

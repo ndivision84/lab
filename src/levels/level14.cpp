@@ -3,7 +3,7 @@
 LevelSpec makeLevel14() {
     LevelSpec s;
     s.id = 14;
-    s.name = "Abyssal Caverns";
+    s.name = "Zmey's Hollow Caverns";
     s.intro_text = "Level 14 - Cellular Automata. Organic caves grown by a 4-5 rule.";
     s.loops = 0;
     s.training = false;

@@ -3,7 +3,7 @@
 LevelSpec makeLevel52() {
     LevelSpec s;
     s.id = 52;
-    s.name = "Chambered Heart";
+    s.name = "Perun's Stone Chambers";
     s.intro_text = "Level 52 - Chambered Tree. A regular grid of 3x3 chambers, linked into a single tree.";
     s.intro_art = "  [][]\n  [][] ";
     s.loops = 0;

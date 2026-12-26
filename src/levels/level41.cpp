@@ -3,7 +3,7 @@
 LevelSpec makeLevel41() {
     LevelSpec s;
     s.id = 41;
-    s.name = "Eternal Spire";
+    s.name = "Hel's Frozen Rings";
     s.intro_text = "Level 41 - Concentric Rings. Nested rings with sparse radial doors.";
     s.intro_art = "   ___\n  /   \\\n  | o |\n  \\___/";
     s.loops = 0;

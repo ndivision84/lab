@@ -3,7 +3,7 @@
 LevelSpec makeLevel50() {
     LevelSpec s;
     s.id = 50;
-    s.name = "Twin Fountains";
+    s.name = "Urd's Twin Springs";
     s.intro_text = "Level 50 - Multi-start Prim. Two fountains grow at once; their frontiers meet and merge.";
     s.intro_art = "  ()  ()\n  -------\n  ()  () ";
     s.loops = 0;

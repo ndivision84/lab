@@ -3,7 +3,7 @@
 LevelSpec makeLevel57() {
     LevelSpec s;
     s.id = 57;
-    s.name = "Clockwork Spiral";
+    s.name = "Svarog's Forge Spiral";
     s.intro_text = "Level 29 - Spiral (Theta-inspired). One continuous spiral corridor with random branches.";
     s.loops = 0;
     s.training = false;

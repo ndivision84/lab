@@ -3,7 +3,7 @@
 LevelSpec makeLevel02() {
     LevelSpec s;
     s.id = 2;
-    s.name = "Ancient Tomb";
+    s.name = "Morana's Frozen Columns";
     s.intro_text = "Year 1922. The tomb of the forgotten pharaoh. Collect five relics, take the sun key, and escape before the curse awakens.";
     s.intro_art = "   .-'-.   \n  /     \\  \n |  ___  | \n  \\_____/  ";
     s.loops = 0;

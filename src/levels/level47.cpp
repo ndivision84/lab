@@ -3,7 +3,7 @@
 LevelSpec makeLevel47() {
     LevelSpec s;
     s.id = 47;
-    s.name = "Serpent's Path";
+    s.name = "Jormungandr's Coiled Path";
     s.intro_text = "Level 47 - Serpentine. A winding serpent of long corridors with rare cross-connections.";
     s.intro_art = "  ~ ~\n  ~~~\n  ~ ~ ";
     s.loops = 0;

@@ -3,7 +3,7 @@
 LevelSpec makeLevel27() {
     LevelSpec s;
     s.id = 27;
-    s.name = "Silent Depths";
+    s.name = "Fenrir's Broken Chain";
     s.intro_text = "Level 27 - Weighted Kruskal. Value noise shapes long corridors and dense zones.";
     s.loops = 0;
     s.training = false;
