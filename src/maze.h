@@ -108,6 +108,10 @@ private:
     void genMondrian();
     void mondrianSplit(int c0, int r0, int c1, int r1);
     void genSymmetricMirror();
+    void genMultiStartPrim();
+    void genArchipelago();
+    void genChamberedTree();
+    void genBridgedBraid();
     void placeKeyAndExit();
     void placeArtifacts();
     void computeOptimal();
@@ -180,6 +184,10 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 26: genSerpentine(); break;
         case 27: genMondrian(); break;
         case 28: genSymmetricMirror(); break;
+        case 29: genMultiStartPrim(); break;
+        case 30: genArchipelago(); break;
+        case 31: genChamberedTree(); break;
+        case 32: genBridgedBraid(); break;
         default: genDFS(); break;
     }
 
@@ -1454,6 +1462,176 @@ inline void Maze::genSymmetricMirror() {
             if (mc >= COLS - 1) continue;
             wall_[r][mc] = wall_[r][c];
         }
+    }
+}
+
+
+inline void Maze::genMultiStartPrim() {
+    bool in_maze[ROWS][COLS] = {};
+    struct Edge { int c1, r1, c2, r2; };
+    Edge frontier[ROWS * COLS];
+    int fn = 0;
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+    int W = (COLS - 1) / 2, H = (ROWS - 1) / 2;
+
+    // Start as seed 0
+    in_maze[start_row_][start_col_] = true;
+    wall_[start_row_][start_col_] = false;
+    for (int k = 0; k < 4; k++) {
+        int nc = start_col_ + dc[k], nr = start_row_ + dr[k];
+        if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && !in_maze[nr][nc])
+            frontier[fn++] = {start_col_, start_row_, nc, nr};
+    }
+
+    // 3-5 additional seeds
+    int n_seeds = 4 + (int)(rng() % 3);
+    for (int s = 1; s < n_seeds; s++) {
+        int c = 2 * (int)(rng() % (unsigned)W) + 1;
+        int r = 2 * (int)(rng() % (unsigned)H) + 1;
+        if (in_maze[r][c]) continue;
+        in_maze[r][c] = true;
+        wall_[r][c] = false;
+        for (int k = 0; k < 4; k++) {
+            int nc = c + dc[k], nr = r + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && !in_maze[nr][nc])
+                frontier[fn++] = {c, r, nc, nr};
+        }
+    }
+
+    while (fn > 0) {
+        int idx = (int)(rng() % (unsigned)fn);
+        Edge e = frontier[idx];
+        frontier[idx] = frontier[--fn];
+        if (in_maze[e.r2][e.c2]) continue;
+        in_maze[e.r2][e.c2] = true;
+        wall_[e.r2][e.c2] = false;
+        wall_[(e.r1 + e.r2) / 2][(e.c1 + e.c2) / 2] = false;
+        for (int k = 0; k < 4; k++) {
+            int nc = e.c2 + dc[k], nr = e.r2 + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && !in_maze[nr][nc])
+                frontier[fn++] = {e.c2, e.r2, nc, nr};
+        }
+    }
+    ensureConnectivity();
+}
+
+inline void Maze::genArchipelago() {
+    const int N_ISLANDS = 6 + (int)(rng() % 3);
+    int W = (COLS - 1) / 2, H = (ROWS - 1) / 2;
+    int ic[8], ir[8];
+    ic[0] = (start_col_ - 1) / 2;
+    ir[0] = (start_row_ - 1) / 2;
+    for (int i = 1; i < N_ISLANDS; i++) {
+        ic[i] = (int)(rng() % (unsigned)W);
+        ir[i] = (int)(rng() % (unsigned)H);
+    }
+
+    static int reg[ROWS][COLS];
+    for (int r = 0; r < H; r++) {
+        for (int c = 0; c < W; c++) {
+            int best = 0, bd = 1000000;
+            for (int i = 0; i < N_ISLANDS; i++) {
+                int d = abs(c - ic[i]) + abs(r - ir[i]);
+                if (d < bd) { bd = d; best = i; }
+            }
+            reg[2 * r + 1][2 * c + 1] = best;
+        }
+    }
+
+    for (int r = 1; r < ROWS - 1; r += 2) {
+        for (int c = 1; c < COLS - 1; c += 2) {
+            int g = reg[r][c];
+            int dx = c - (2 * ic[g] + 1);
+            int dy = r - (2 * ir[g] + 1);
+            int manh = abs(dx) + abs(dy);
+            if (manh <= 4) wall_[r][c] = false;
+        }
+    }
+    ensureConnectivity();
+}
+
+inline void Maze::genChamberedTree() {
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    int cc[64], cr[64], cn = 0;
+    for (int r = 3; r < ROWS - 3; r += 8) {
+        for (int c = 3; c < COLS - 3; c += 8) {
+            if (cn < 64) { cc[cn] = c; cr[cn] = r; cn++; }
+        }
+    }
+    if (cn == 0) { genDFS(); return; }
+
+    for (int i = 0; i < cn; i++) {
+        for (int dr2 = -1; dr2 <= 1; dr2++) {
+            for (int dc2 = -1; dc2 <= 1; dc2++) {
+                int rr = cr[i] + dr2, rcr = cc[i] + dc2;
+                if (rr > 0 && rr < ROWS - 1 && rcr > 0 && rcr < COLS - 1)
+                    wall_[rr][rcr] = false;
+            }
+        }
+    }
+
+    bool connected[64] = {};
+    connected[0] = true;
+    int edges_added = 0;
+    while (edges_added < cn - 1) {
+        int bi = -1, bj = -1, bd = 1000000;
+        for (int i = 0; i < cn; i++) {
+            if (!connected[i]) continue;
+            for (int j = 0; j < cn; j++) {
+                if (connected[j]) continue;
+                int d = abs(cc[i] - cc[j]) + abs(cr[i] - cr[j]);
+                if (d < bd) { bd = d; bi = i; bj = j; }
+            }
+        }
+        if (bi < 0 || bj < 0) break;
+        int c1 = cc[bi], r1 = cr[bi];
+        int c2 = cc[bj], r2 = cr[bj];
+        int cur_c = c1, cur_r = r1;
+        while (cur_c != c2) {
+            cur_c += (c2 > cur_c) ? 1 : -1;
+            wall_[cur_r][cur_c] = false;
+        }
+        while (cur_r != r2) {
+            cur_r += (r2 > cur_r) ? 1 : -1;
+            wall_[cur_r][cur_c] = false;
+        }
+        connected[bj] = true;
+        edges_added++;
+    }
+
+    wall_[start_row_][start_col_] = false;
+    ensureConnectivity();
+}
+
+inline void Maze::genBridgedBraid() {
+    genBraid();
+
+    int bridges = 0;
+    int attempts = 0;
+    int W = (COLS - 1) / 2, H = (ROWS - 1) / 2;
+    while (bridges < 12 && attempts < 500) {
+        attempts++;
+        int c = 2 * (int)(rng() % (unsigned)W) + 1;
+        int r = 2 * (int)(rng() % (unsigned)H) + 1;
+        if (wall_[r][c] || bridge_[r][c]) continue;
+        if (c == start_col_ && r == start_row_) continue;
+        if (c == key_col_ && r == key_row_) continue;
+        if (c == exit_col_ && r == exit_row_) continue;
+        if (r - 2 < 1 || r + 2 > ROWS - 2 || c - 2 < 1 || c + 2 > COLS - 2) continue;
+
+        wall_[r - 1][c] = false;
+        wall_[r + 1][c] = false;
+        wall_[r][c - 1] = false;
+        wall_[r][c + 1] = false;
+        wall_[r - 2][c] = false;
+        wall_[r + 2][c] = false;
+        wall_[r][c - 2] = false;
+        wall_[r][c + 2] = false;
+        bridge_[r][c] = true;
+        bridges++;
     }
 }
 

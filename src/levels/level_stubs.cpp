@@ -44,7 +44,7 @@ LevelSpec makeLevelStub(int id) {
     }
 
     struct AlgoInfo { const char* name; const char* desc; const char* formula; };
-    static const AlgoInfo ALGOS[29] = {
+    static const AlgoInfo ALGOS[33] = {
         {"Recursive Backtracking (DFS)", "Depth-first search with a stack; produces a perfect maze (one path).", "E = DFS_tree(V) + R_K"},
         {"Randomized Prim", "Frontier-based expansion; bushy perfect maze with many short dead-ends.", "E = MST(V) by frontier expansion"},
         {"Randomized Kruskal", "Shuffled walls joined by union-find; even, noise-like perfect maze.", "E = MST(V) by union-find on shuffled walls"},
@@ -75,9 +75,14 @@ LevelSpec makeLevelStub(int id) {
         {"Serpentine (zigzag)", "Long boustrophedon corridors with sparse cross passages.", "E = zigzag(V) + K cross doors"},
         {"Mondrian (Treemap)", "Recursive random (non-midpoint) splits with one door per wall; proportional rectangles.", "E = mondrian_split(rect) with one door per wall"},
         {"Symmetric Mirror", "DFS on left half, mirrored to the right; axis of symmetry at midline.", "E = mirror(DFS_tree(V/2))"},
+
+        {"Multi-start Prim", "Several seed cells grow frontiers simultaneously; islands merge into one spanning tree.", "E = MST(V) by multi-frontier Prim"},
+        {"Archipelago / Islands", "Islands (diamond patches) connected by narrow channels; region flood + connectivity fix.", "E = islands(V) + channels + fix"},
+        {"Chambered Tree", "Fixed grid of 3x3 chambers connected by L-corridors in a Prim spanning tree.", "E = chambers + Prim(spanning tree)"},
+        {"Bridged Braid", "Braid (no dead-ends) with 4-way bridge crossings; turning is forbidden at bridges.", "E = T + braid + bridge crossings"},
 };
 
-    static const uint8_t WALLS[29] = {
+    static const uint8_t WALLS[33] = {
         TextRenderer::DARK_GRAY, TextRenderer::BRIGHT_CYAN, TextRenderer::DARK_GRAY,
         TextRenderer::BROWN, TextRenderer::BRIGHT_BLUE, TextRenderer::BLUE,
         TextRenderer::LIGHT_GRAY, TextRenderer::BRIGHT_MAGENTA,
@@ -92,8 +97,13 @@ LevelSpec makeLevelStub(int id) {
         TextRenderer::BRIGHT_GREEN,
         TextRenderer::BRIGHT_MAGENTA,
         TextRenderer::BRIGHT_BLUE,
+
+        TextRenderer::BRIGHT_CYAN,
+        TextRenderer::BRIGHT_BLUE,
+        TextRenderer::BROWN,
+        TextRenderer::BRIGHT_MAGENTA,
 };
-    static const uint8_t PLAYERS[29] = {
+    static const uint8_t PLAYERS[33] = {
         TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_MAGENTA,
         TextRenderer::YELLOW, TextRenderer::BRIGHT_GREEN, TextRenderer::BRIGHT_CYAN,
         TextRenderer::YELLOW, TextRenderer::WHITE, TextRenderer::BRIGHT_GREEN,
@@ -108,6 +118,11 @@ LevelSpec makeLevelStub(int id) {
         TextRenderer::WHITE,
         TextRenderer::YELLOW,
         TextRenderer::BRIGHT_GREEN,
+
+        TextRenderer::YELLOW,
+        TextRenderer::BRIGHT_GREEN,
+        TextRenderer::BRIGHT_CYAN,
+        TextRenderer::WHITE,
 };
 
     LevelSpec s;
@@ -116,7 +131,7 @@ LevelSpec makeLevelStub(int id) {
     s.stub = false;
     s.loops = 0;
     s.seed_base = 0xCAFEBABEu;
-    s.algo = id % 29;
+    s.algo = id % 33;
     s.algo_name = ALGOS[s.algo].name;
     s.algo_desc = ALGOS[s.algo].desc;
     s.algo_formula = ALGOS[s.algo].formula;
