@@ -4,15 +4,15 @@ LevelSpec makeLevel17() {
     LevelSpec s;
     s.id = 17;
     s.name = "Emerald Observatory";
-    s.intro_text = "Level 17 - Braid. Dead-end removal makes green rings with loops.";
+    s.intro_text = "Level 17 - Circular Theta. Nested rings with rotating doors in a green observatory.";
     s.loops = 0;
     s.training = false;
     s.seed_base = 0x17171717u;
     s.wall_color = TextRenderer::BRIGHT_GREEN;
     s.player_color = TextRenderer::YELLOW;
-    s.algo = 7;
-    s.algo_name = "Braid (dead-end removal)";
-    s.algo_desc = "DFS tree with every dead-end removed; loops and multiple paths.";
-    s.algo_formula = "E = T + braid, T = DFS_tree(V), deg(v) >= 2";
+    s.algo = 25;
+    s.algo_name = "Circular Theta (spiral doors)";
+    s.algo_desc = "Concentric rectangular rings with a single rotating door per ring; spiral-like flow.";
+    s.algo_formula = "E = rings(V) + spiral doors";
     return s;
 }

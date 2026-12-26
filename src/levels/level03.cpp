@@ -6,7 +6,7 @@ LevelSpec makeLevel03() {
     s.name = "Cyber Station";
     s.intro_text = "Year 2150. Orbital station Nova. Hack five data cores, grab the access key, and reach the escape pod.";
     s.intro_art = "  /\\  /\\  \n /  \\/  \\ \n|  o  o  |\n \\______/ ";
-    s.loops = 5;
+    s.loops = 0;
     s.training = false;
     s.seed_base = 0xDEADBEEFu;
     s.wall_color = TextRenderer::BRIGHT_BLUE;
@@ -19,9 +19,9 @@ LevelSpec makeLevel03() {
     s.art_colors[2] = TextRenderer::YELLOW;
     s.art_colors[3] = TextRenderer::BRIGHT_MAGENTA;
     s.art_colors[4] = TextRenderer::WHITE;
-    s.algo = 0;
-    s.algo_name = "Recursive Backtracking (DFS)";
-    s.algo_desc = "Depth-first search produces a spanning tree; 5 random walls are removed to add loops and shortcuts.";
-    s.algo_formula = "E = T + R_5,  T = DFS_tree(V),  |R_5| = 5";
+    s.algo = 24;
+    s.algo_name = "Comb";
+    s.algo_desc = "Parallel horizontal corridors connected by sparse vertical doors.";
+    s.algo_formula = "E = corridors(V) + K vertical doors";
     return s;
 }
