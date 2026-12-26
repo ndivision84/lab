@@ -1,0 +1,19 @@
+#include "level.h"
+
+LevelSpec makeLevel47() {
+    LevelSpec s;
+    s.id = 47;
+    s.name = "Serpent's Path";
+    s.intro_text = "Level 47 - Serpentine. A winding serpent of long corridors with rare cross-connections.";
+    s.intro_art = "  ~ ~\n  ~~~\n  ~ ~ ";
+    s.loops = 0;
+    s.training = false;
+    s.seed_base = 0x47474747u;
+    s.wall_color = TextRenderer::BRIGHT_GREEN;
+    s.player_color = TextRenderer::WHITE;
+    s.algo = 26;
+    s.algo_name = "Serpentine (zigzag)";
+    s.algo_desc = "Long boustrophedon corridors with sparse cross passages.";
+    s.algo_formula = "E = zigzag(V) + K cross doors";
+    return s;
+}
