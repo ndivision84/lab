@@ -1,6 +1,13 @@
 #include "level.h"
 #include <string>
 
+bool isReservedLevel(int id) {
+    if (id == 77 || id == 78) return true;
+    if (id >= 80 && id <= 88) return true;
+    if (id >= 90 && id <= 98) return true;
+    return false;
+}
+
 LevelSpec makeLevelStub(int id) {
     if (id % 10 == 9) {
         LevelSpec s;
@@ -137,5 +144,6 @@ LevelSpec makeLevelStub(int id) {
     s.algo_formula = ALGOS[s.algo].formula;
     s.wall_color = WALLS[s.algo];
     s.player_color = PLAYERS[s.algo];
+    s.reserved = isReservedLevel(id);
     return s;
 }

@@ -25,7 +25,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.17.2";
+constexpr const char* kVersion      = "0.17.3";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -503,6 +503,10 @@ void drawTitle(AppState* st) {
             tag = " [LOCKED]";
             level_col = TextRenderer::BRIGHT_RED;
         }
+    }
+    if (sel_spec.reserved) {
+        tag = " [RESERVED]";
+        level_col = TextRenderer::DARK_GRAY;
     } else if (st->users.isCompleted(st->selected_level)) {
         tag = " [DONE]";
         level_col = TextRenderer::BRIGHT_CYAN;
@@ -565,7 +569,7 @@ void drawLevelMap(AppState* st) {
                 color = st->users.isFinalUnlocked(lv)
                     ? TextRenderer::YELLOW
                     : TextRenderer::BRIGHT_RED;
-            } else if (st->users.isCompleted(lv)) {
+            } else if (isReservedLevel(lv)) { color = TextRenderer::DARK_GRAY; } else if (st->users.isCompleted(lv)) {
                 color = TextRenderer::BRIGHT_CYAN;
             } else {
                 color = TextRenderer::BRIGHT_GREEN;
@@ -587,7 +591,7 @@ void drawLevelMap(AppState* st) {
 
     const char* hint1 = "Arrows: move   ENTER: select   M/ESC: back";
     st->text.print((80 - (int)std::strlen(hint1)) / 2, y0 + 13, hint1, TextRenderer::LIGHT_GRAY);
-    const char* legend = "green=avail   cyan=done   yellow=open   red=locked   gray=n/a";
+    const char* legend = "green=avail  cyan=done  yellow=open  red=locked  gray=reserved/n/a";
     st->text.print((80 - (int)std::strlen(legend)) / 2, y0 + 15, legend, TextRenderer::DARK_GRAY);
 
     st->text.endFrame();
@@ -609,7 +613,10 @@ void drawIntro(AppState* st) {
     if (st->level_spec.stub) {
         const char* cs;
         uint8_t cs_col;
-        if (st->level_spec.final) {
+        if (st->level_spec.reserved) {
+            cs = "RESERVED - future manual level";
+            cs_col = TextRenderer::DARK_GRAY;
+        } else if (st->level_spec.final) {
             if (st->users.isFinalUnlocked(st->level)) {
                 cs = "Unlocked - content coming soon";
                 cs_col = TextRenderer::YELLOW;
