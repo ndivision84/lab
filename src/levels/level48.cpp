@@ -3,17 +3,17 @@
 LevelSpec makeLevel48() {
     LevelSpec s;
     s.id = 48;
-    s.name = "Mondrian Gallery";
-    s.intro_text = "Level 48 - Mondrian. Rectangular panels of varying size, split with one door each.";
-    s.intro_art = "  | | |\n  -----\n  | | | ";
+    s.name = "Svetovid's Golden Ring";
+    s.intro_text = "Level 48 - Ring. Circular Theta clipped to a frame with a central hole.";
     s.loops = 0;
     s.training = false;
     s.seed_base = 0x48484848u;
     s.wall_color = TextRenderer::YELLOW;
     s.player_color = TextRenderer::BRIGHT_MAGENTA;
-    s.algo = 27;
-    s.algo_name = "Mondrian (Treemap)";
-    s.algo_desc = "Recursive random (non-midpoint) splits with one door per wall; proportional rectangles.";
-    s.algo_formula = "E = mondrian_split(rect) with one door per wall";
+    s.algo = 25;
+    s.algo_name = "Circular Theta (spiral doors)";
+    s.algo_desc = "Concentric rectangular rings with a single rotating door per ring; spiral-like flow.";
+    s.algo_formula = "E = rings(V) + spiral doors";
+    s.shape = 3;
     return s;
 }

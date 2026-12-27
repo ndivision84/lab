@@ -3,15 +3,17 @@
 LevelSpec makeLevel01() {
     LevelSpec s;
     s.id = 1;
-    s.name = "Training";
-    s.intro_text = "Stub: training level. Find the key and reach the exit.";
-    s.intro_art = "STUB ART: level01";
+    s.name = "Odin's Diamond Crown";
+    s.intro_text = "Level 01 - Diamond. Symmetric Mirror clipped to a diamond silhouette.";
     s.loops = 0;
-    s.training = true;
-    s.seed_base = 0xCAFEBABEu;
-    s.algo = 0;
-    s.algo_name = "Recursive Backtracking (DFS)";
-    s.algo_desc = "Depth-first search with a stack. Produces a perfect maze with a single unique path between any two cells.";
-    s.algo_formula = "E = T,  T = DFS_tree(V),  |E| = |V| - 1";
+    s.training = false;
+    s.seed_base = 0x01010101u;
+    s.wall_color = TextRenderer::BRIGHT_CYAN;
+    s.player_color = TextRenderer::BRIGHT_GREEN;
+    s.algo = 28;
+    s.algo_name = "Symmetric Mirror";
+    s.algo_desc = "DFS on left half, mirrored to the right; axis of symmetry at midline.";
+    s.algo_formula = "E = mirror(DFS_tree(V/2))";
+    s.shape = 1;
     return s;
 }

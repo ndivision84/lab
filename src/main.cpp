@@ -25,7 +25,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.17.6";
+constexpr const char* kVersion      = "0.18.0";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -68,8 +68,8 @@ struct AppState {
     bool          show_top10 = false;
     bool          show_info = false;
     int           level    = 1;
-    int           selected_level = 1;
-    int           map_cursor_level = 1;
+    int           selected_level = 0;
+    int           map_cursor_level = 0;
     std::string   hero_name = "Player1";
     Users         users;
     int           profile_sel = 0;
@@ -563,9 +563,7 @@ void drawLevelMap(AppState* st) {
 
             uint8_t color;
             bool is_final = (lv % 10 == 9);
-            if (lv == 0) {
-                color = TextRenderer::DARK_GRAY;
-            } else if (is_final) {
+            if (is_final) {
                 color = st->users.isFinalUnlocked(lv)
                     ? TextRenderer::YELLOW
                     : TextRenderer::BRIGHT_RED;

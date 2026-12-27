@@ -99,6 +99,7 @@ private:
     void genWeave();
     void genVoronoi();
     void ensureConnectivity();
+    void applyShape(int shape);
     void genVerticalSidewinder();
     void genGrowingTreeOldest();
     void genGrowingTreeMixed();
@@ -195,6 +196,7 @@ inline void Maze::generate(const LevelSpec& spec) {
     for (int r = 0; r < ROWS; r++) { wall_[r][0] = true; wall_[r][COLS - 1] = true; }
 
     addLoops(loops_);
+    applyShape(spec.shape);
     placeKeyAndExit();
     placeArtifacts();
     computeOptimal();
@@ -1633,6 +1635,41 @@ inline void Maze::genBridgedBraid() {
         bridge_[r][c] = true;
         bridges++;
     }
+}
+
+
+inline void Maze::applyShape(int shape) {
+    if (shape == 0) return;
+    int cx = (COLS - 1) / 2;
+    int cy = (ROWS - 1) / 2;
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            bool inside = true;
+            if (shape == 1) {
+                int dx = abs(c - cx);
+                int dy = abs(r - cy);
+                inside = (dx * 19 + dy * 39 <= 39 * 19);
+            } else if (shape == 2) {
+                float dx = (float)(c - cx) / 39.0f;
+                float dy = (float)(r - cy) / 19.0f;
+                inside = (dx * dx + dy * dy <= 1.0f);
+            } else if (shape == 3) {
+                int dx = abs(c - cx);
+                int dy = abs(r - cy);
+                inside = (dx >= 15 || dy >= 6);
+            } else if (shape == 4) {
+                int dx = abs(c - cx);
+                inside = (dx * 19 <= r * 39);
+            } else if (shape == 5) {
+                float x = (float)(c - cx) / 39.0f;
+                float y = (float)(cy - r) / 19.0f;
+                float t = x * x + y * y - 1.0f;
+                inside = (t * t * t - x * x * y * y * y <= 0.0f);
+            }
+            if (!inside) wall_[r][c] = true;
+        }
+    }
+    ensureConnectivity();
 }
 
 inline void Maze::addLoops(int count) {

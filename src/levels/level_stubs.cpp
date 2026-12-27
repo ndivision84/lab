@@ -4,7 +4,7 @@
 bool isReservedLevel(int id) {
     if (id == 77 || id == 78) return true;
     if (id >= 80 && id <= 88) return true;
-    if (id >= 90 && id <= 98) return true;
+    if (id >= 90 && id <= 97) return true;
     return false;
 }
 

@@ -132,14 +132,14 @@ inline bool Users::selectUser(int idx) {
 }
 
 inline bool Users::isCompleted(int id) const {
-    if (id <= 0 || id > 99) return false;
+    if (id < 0 || id > 99) return false;
     const auto& u = users_[current_];
     if (id < 64) return ((u.progress_lo >> id) & 1ULL) != 0;
     return ((u.progress_hi >> (id - 64)) & 1ULL) != 0;
 }
 
 inline void Users::markCompleted(int id) {
-    if (id <= 0 || id > 99) return;
+    if (id < 0 || id > 99) return;
     auto& u = users_[current_];
     if (id < 64) u.progress_lo |= (1ULL << id);
     else u.progress_hi |= (1ULL << (id - 64));
@@ -150,7 +150,7 @@ inline bool Users::isFinalUnlocked(int id) const {
     int base = (id / 10) * 10;
     for (int i = 0; i < 9; i++) {
         int lid = base + i;
-        if (lid == 0) continue;
+        // lid==0 allowed (Training)
         if (!isCompleted(lid)) return false;
     }
     return true;

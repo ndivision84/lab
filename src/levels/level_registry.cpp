@@ -2,6 +2,7 @@
 #include <string>
 
 LevelSpec makeLevel(int id) {
+    if (id == 0) return makeLevel00();
     if (id == 1) return makeLevel01();
     if (id == 2) return makeLevel02();
     if (id == 3) return makeLevel03();
@@ -55,5 +56,6 @@ LevelSpec makeLevel(int id) {
     if (id == 53) return makeLevel53();
     if (id == 55) return makeLevel55();
 
-        return makeLevelStub(id);
+        if (id == 98) return makeLevel98();
+    return makeLevelStub(id);
 }

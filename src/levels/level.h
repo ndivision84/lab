@@ -13,6 +13,7 @@ struct LevelSpec {
     bool        stub = false;
     bool        final = false;
     bool        reserved = false;
+    int         shape = 0;
     int         algo = 0;
     std::string algo_name = "Recursive Backtracking (DFS)";
     std::string algo_desc = "Depth-first search + K random loops.";
@@ -33,6 +34,7 @@ struct LevelSpec {
     };
 };
 
+LevelSpec makeLevel00();
 LevelSpec makeLevel01();
 LevelSpec makeLevel02();
 LevelSpec makeLevel03();
@@ -84,6 +86,7 @@ LevelSpec makeLevel50();
 LevelSpec makeLevel51();
 LevelSpec makeLevel52();
 LevelSpec makeLevel53();
+LevelSpec makeLevel98();
 LevelSpec makeLevel55();
 LevelSpec makeLevelStub(int id);
 bool isReservedLevel(int id);
