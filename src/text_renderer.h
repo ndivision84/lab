@@ -7,6 +7,7 @@
 #include "fonts/terminus_8x16_cp437.h"
 #include "fonts/terminus_8x16_cp866.h"
 #include "utf8_conv.h"
+#include "fonts/petscii_8x16.h"
 
 class TextRenderer {
 public:
@@ -20,6 +21,7 @@ public:
 
     // slot layout: 0..255 CP437, 256..511 CP866, 512..527 boxes (mask 0..15)
     static constexpr int SLOT_BOX = 512;
+    static constexpr int SLOT_PETSCII = 528;
 
     enum Color : uint8_t {
         BLACK = 0, BLUE, GREEN, CYAN, RED, MAGENTA, BROWN, LIGHT_GRAY,
@@ -36,6 +38,7 @@ public:
     void fillCell(int col, int row, uint8_t color);
     void print(int col, int row, const char* str, uint8_t color);
     void printCp866(int col, int row, const char* utf8, uint8_t color);
+    void printPetscii(int col, int row, const char* utf8, uint8_t color);
     void endFrame();
 
     static SDL_Color vgaColor(uint8_t index);
@@ -111,6 +114,8 @@ inline bool TextRenderer::buildAtlas() {
         if (mask & 8) fill(0, 7, 5, 2);
     }
 
+    for (int i = 0; i < 256; i++) drawGlyph(SLOT_PETSCII + i, petscii_8x16[i]);
+
     SDL_UpdateTexture(atlas_, NULL, pixels.data(), ATLAS_W * 4);
     SDL_SetTextureBlendMode(atlas_, SDL_BLENDMODE_BLEND);
     return true;
@@ -151,6 +156,7 @@ inline void TextRenderer::putSlot(int col, int row, int slot, uint8_t color) {
 inline void TextRenderer::putCharCP(int col, int row, uint16_t code, uint8_t color) {
     if (code < 0x100) putSlot(col, row, (int)code, color);
     else if (code < 0x200) putSlot(col, row, 256 + (code - 0x100), color);
+    else if (code >= 0x300 && code < 0x400) putSlot(col, row, SLOT_PETSCII + (code & 0xFF), color);
     else putSlot(col, row, 0x3F, color);
 }
 
@@ -181,6 +187,13 @@ inline void TextRenderer::printCp866(int col, int row, const char* utf8, uint8_t
     std::string cp = utf8ToCp866(utf8);
     for (size_t i = 0; i < cp.size(); i++)
         putCharCP(col + (int)i, row, (uint16_t)(0x100 + (uint8_t)cp[i]), color);
+}
+
+inline void TextRenderer::printPetscii(int col, int row, const char* utf8, uint8_t color) {
+    if (!utf8) return;
+    std::string cp = utf8ToPetscii(utf8);
+    for (size_t i = 0; i < cp.size(); i++)
+        putCharCP(col + (int)i, row, (uint16_t)(0x300 + (uint8_t)cp[i]), color);
 }
 
 inline void TextRenderer::endFrame() {
