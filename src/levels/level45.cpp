@@ -13,7 +13,7 @@ LevelSpec makeLevel45() {
     s.player_color = TextRenderer::YELLOW;
     s.algo = 22;
     s.algo_name = "Growing Tree (oldest)";
-    s.algo_desc = "Active-set growth, always pick the oldest cell; BFS-like wave.";
+    s.algo_desc = "Growing Tree that always picks the OLDEST active cell (index 0). Grows a BFS-like wave: early branches are long and thin, then the wave fills in. Symmetric, breadth-first tree.";
     s.algo_formula = "E = T(V), T = growing tree (oldest pick)";
     return s;
 }

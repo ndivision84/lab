@@ -12,7 +12,7 @@ LevelSpec makeLevel44() {
     s.player_color = TextRenderer::YELLOW;
     s.algo = 6;
     s.algo_name = "Wilson";
-    s.algo_desc = "Loop-erased random walks from each unvisited cell into the growing tree. Produces a perfectly uniform, symmetric spanning tree with no directional bias.";
+    s.algo_desc = "For each unvisited cell, run a loop-erased random walk until it hits the growing tree. Produces a perfectly uniform, symmetric spanning tree with no directional bias.";
     s.algo_formula = "T = UST(V),  T = LERW(V)";
     return s;
 }

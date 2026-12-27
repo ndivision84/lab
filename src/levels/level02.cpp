@@ -21,7 +21,7 @@ LevelSpec makeLevel02() {
     s.art_colors[4] = TextRenderer::WHITE;
     s.algo = 21;
     s.algo_name = "Vertical Sidewinder";
-    s.algo_desc = "Sidewinder by columns; vertical corridors with sparse western doors.";
+    s.algo_desc = "Same idea as Sidewinder but column-by-column: each column carves south at random, closing runs and carving west. Produces vertical corridors with sparse western doors.";
     s.algo_formula = "E = span(V) by column runs + west connections";
     return s;
 }

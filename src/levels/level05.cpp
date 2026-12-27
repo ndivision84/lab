@@ -12,7 +12,7 @@ LevelSpec makeLevel05() {
     s.player_color = TextRenderer::BRIGHT_MAGENTA;
     s.algo = 2;
     s.algo_name = "Randomized Kruskal";
-    s.algo_desc = "Shuffle all internal walls, then join two cells by removing a wall only if they belong to different union-find sets. Produces an even, noise-like perfect maze.";
+    s.algo_desc = "Shuffle all internal walls. Then join two cells by removing a wall only if they belong to different union-find sets. Produces a noise-like perfect maze with uniform texture and no directional bias.";
     s.algo_formula = "E = MST(V) by union-find on shuffled walls";
     return s;
 }

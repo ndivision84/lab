@@ -12,7 +12,7 @@ LevelSpec makeLevel18() {
     s.player_color = TextRenderer::BRIGHT_MAGENTA;
     s.algo = 28;
     s.algo_name = "Symmetric Mirror";
-    s.algo_desc = "DFS on left half, mirrored to the right; axis of symmetry at midline.";
+    s.algo_desc = "DFS spanning tree on the LEFT HALF of the grid, then mirrored to the right. Full left-right symmetry around the midline. Fewer unique cells, but visually striking.";
     s.algo_formula = "E = mirror(DFS_tree(V/2))";
     return s;
 }

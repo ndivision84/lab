@@ -12,7 +12,7 @@ LevelSpec makeLevel48() {
     s.player_color = TextRenderer::BRIGHT_MAGENTA;
     s.algo = 25;
     s.algo_name = "Circular Theta (spiral doors)";
-    s.algo_desc = "Concentric rectangular rings with a single rotating door per ring; spiral-like flow.";
+    s.algo_desc = "Concentric rectangular rings, each connected to the next by a SINGLE door. The door's side rotates (north, east, south, west) as rings go inward. Produces a spiral-like door flow.";
     s.algo_formula = "E = rings(V) + spiral doors";
     s.shape = 3;
     return s;

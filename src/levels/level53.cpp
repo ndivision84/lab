@@ -13,7 +13,7 @@ LevelSpec makeLevel53() {
     s.player_color = TextRenderer::YELLOW;
     s.algo = 32;
     s.algo_name = "Bridged Braid";
-    s.algo_desc = "Braid (no dead-ends) with 4-way bridge crossings; turning is forbidden at bridges.";
+    s.algo_desc = "Braid (dead-end removal) plus weave bridges: some cells become 4-way '+' crossings where you must go straight (cannot turn). Combines no-dead-ends freedom with bridge puzzles.";
     s.algo_formula = "E = T + braid + bridge crossings";
     return s;
 }

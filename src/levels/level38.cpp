@@ -12,7 +12,7 @@ LevelSpec makeLevel38() {
     s.player_color = TextRenderer::BRIGHT_CYAN;
     s.algo = 3;
     s.algo_name = "Sidewinder";
-    s.algo_desc = "Row-by-row horizontal runs with sparse northern doors; layered corridors.";
+    s.algo_desc = "Row by row: in each row, carve east with some probability; otherwise close the current run and carve north at a random cell of the run. Top row always carves east. Produces layered horizontal corridors with sparse northern doors.";
     s.algo_formula = "E = span(V) by row runs + north connections";
     s.shape = 4;
     return s;

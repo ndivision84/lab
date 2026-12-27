@@ -12,7 +12,7 @@ LevelSpec makeLevel11() {
     s.player_color = TextRenderer::BRIGHT_GREEN;
     s.algo = 8;
     s.algo_name = "Rooms + Corridors";
-    s.algo_desc = "Generate a Kruskal maze, then carve several rectangular rooms of 3x3 or 5x5 cells. Rooms serve as natural landmarks inside the dense maze.";
+    s.algo_desc = "Generate a Kruskal maze, then carve several rectangular rooms of 3x3 or 5x5 cells into the grid. Rooms serve as natural landmarks and create open areas inside the dense maze.";
     s.algo_formula = "E = Kruskal(V) + rooms(3x3..5x5)";
     return s;
 }

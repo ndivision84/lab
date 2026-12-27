@@ -12,7 +12,7 @@ LevelSpec makeLevel54() {
     s.player_color = TextRenderer::YELLOW;
     s.algo = 14;
     s.algo_name = "Hunt-and-Kill";
-    s.algo_desc = "Random walk carves corridors until a dead-end. Then the grid is scanned for an unvisited cell adjacent to the visited region, and the walk resumes there.";
+    s.algo_desc = "Random walk carves corridors until it hits a dead-end. Then the grid is scanned (top-left to bottom-right) for an unvisited cell adjacent to the visited region, and the walk resumes from there.";
     s.algo_formula = "T = DFS_walk(V) + hunt(V)";
     s.shape = 7;
     return s;

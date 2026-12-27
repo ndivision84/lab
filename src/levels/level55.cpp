@@ -21,7 +21,7 @@ LevelSpec makeLevel55() {
     s.art_colors[4] = TextRenderer::WHITE;
     s.algo = 0;
     s.algo_name = "Recursive Backtracking (DFS)";
-    s.algo_desc = "Depth-first search produces a spanning tree; 6 random walls are removed to add loops and shortcuts.";
-    s.algo_formula = "E = T + R_6,  T = DFS_tree(V),  |R_6| = 6";
+    s.algo_desc = "Depth-first search with a stack. Produces a perfect maze with a single unique path between any two cells. K random extra walls may be removed afterwards to add loops and shortcuts (K=0 gives a perfect maze).";
+    s.algo_formula = "E = T + R_K,  T = DFS_tree(V),  |R_K| = K";
     return s;
 }

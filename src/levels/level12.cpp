@@ -12,7 +12,7 @@ LevelSpec makeLevel12() {
     s.player_color = TextRenderer::BRIGHT_GREEN;
     s.algo = 9;
     s.algo_name = "Concentric Rings";
-    s.algo_desc = "Nested rectangular rings; each ring is connected to the next by a few random radial doors. A recognizable 'move toward the center' structure.";
+    s.algo_desc = "Carve cells in nested rectangular rings. Each ring is connected to the next by a few random radial doors. Produces a distinctive 'move toward the center' structure.";
     s.algo_formula = "E = rings(V) + radial doors";
     return s;
 }

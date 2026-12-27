@@ -12,7 +12,7 @@ LevelSpec makeLevel21() {
     s.player_color = TextRenderer::YELLOW;
     s.algo = 10;
     s.algo_name = "Recursive Subdivision";
-    s.algo_desc = "Recursively split a rectangle with a wall, leaving one door per wall. Produces a hierarchical fractal-like maze.";
+    s.algo_desc = "Recursively split a rectangle with a wall, leaving one door per wall. Choice of axis follows the longer side. Produces a hierarchical fractal-like maze.";
     s.algo_formula = "E = subdivide(rect) with one door per wall";
     return s;
 }

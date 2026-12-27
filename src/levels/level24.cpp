@@ -12,7 +12,7 @@ LevelSpec makeLevel24() {
     s.player_color = TextRenderer::BRIGHT_CYAN;
     s.algo = 13;
     s.algo_name = "Binary Tree";
-    s.algo_desc = "Each cell randomly opens either its north or west wall (with boundary cells forced). Produces a perfect maze with a strong diagonal bias: all corridors tend to flow toward the top-left corner.";
+    s.algo_desc = "Each cell randomly opens either its north or west wall (boundary cells forced). Produces a perfect maze with a strong diagonal bias - all corridors tend to flow toward the top-left corner.";
     s.algo_formula = "E = {(c,r): N or W open},  T = tree(V)";
     return s;
 }

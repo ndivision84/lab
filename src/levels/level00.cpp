@@ -11,7 +11,7 @@ LevelSpec makeLevel00() {
     s.seed_base = 0xCAFEBABEu;
     s.algo = 0;
     s.algo_name = "Recursive Backtracking (DFS)";
-    s.algo_desc = "Depth-first search with a stack. Produces a perfect maze with a single unique path between any two cells.";
-    s.algo_formula = "E = T,  T = DFS_tree(V),  |E| = |V| - 1";
+    s.algo_desc = "Depth-first search with a stack. Produces a perfect maze with a single unique path between any two cells. K random extra walls may be removed afterwards to add loops and shortcuts (K=0 gives a perfect maze).";
+    s.algo_formula = "E = T + R_K,  T = DFS_tree(V),  |R_K| = K";
     return s;
 }

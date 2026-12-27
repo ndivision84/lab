@@ -13,7 +13,7 @@ LevelSpec makeLevel52() {
     s.player_color = TextRenderer::BRIGHT_GREEN;
     s.algo = 31;
     s.algo_name = "Chambered Tree";
-    s.algo_desc = "Fixed grid of 3x3 chambers connected by L-corridors in a Prim spanning tree.";
+    s.algo_desc = "Fixed grid of chambers (3x3 cells each, spaced by 8). Chambers are open areas; L-shaped corridors connect them in a Prim spanning tree. Big open rooms + winding corridors.";
     s.algo_formula = "E = chambers + Prim(spanning tree)";
     return s;
 }

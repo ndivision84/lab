@@ -13,7 +13,7 @@ LevelSpec makeLevel46() {
     s.player_color = TextRenderer::BRIGHT_GREEN;
     s.algo = 23;
     s.algo_name = "Growing Tree (mixed)";
-    s.algo_desc = "Active-set growth with 50/50 oldest/latest pick; hybrid character.";
+    s.algo_desc = "Growing Tree with 50/50 choice between oldest (index 0) and latest (last) active cell. Hybrid between BFS wave and DFS dive - varied branch depth.";
     s.algo_formula = "E = T(V), T = growing tree (mixed pick)";
     return s;
 }

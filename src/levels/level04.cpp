@@ -12,7 +12,7 @@ LevelSpec makeLevel04() {
     s.player_color = TextRenderer::BRIGHT_GREEN;
     s.algo = 1;
     s.algo_name = "Randomized Prim";
-    s.algo_desc = "Start from a cell, keep a frontier of walls, pick a random frontier wall and carve to an unvisited cell. Produces a bushy perfect maze.";
+    s.algo_desc = "Start from a seed cell and maintain a frontier of walls. Repeatedly pick a random frontier wall and carve it if it leads to an unvisited cell, adding the new cell's walls to the frontier. Produces a bushy perfect maze with many short dead-ends.";
     s.algo_formula = "E = MST(V) by frontier expansion";
     return s;
 }

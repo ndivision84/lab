@@ -13,7 +13,7 @@ LevelSpec makeLevel50() {
     s.player_color = TextRenderer::BRIGHT_CYAN;
     s.algo = 29;
     s.algo_name = "Multi-start Prim";
-    s.algo_desc = "Several seed cells grow frontiers simultaneously; islands merge into one spanning tree.";
+    s.algo_desc = "Randomized Prim but with K seed cells instead of one. All K frontiers expand simultaneously and merge. Produces visibly different growth than single-seed Prim.";
     s.algo_formula = "E = MST(V) by multi-frontier Prim";
     return s;
 }

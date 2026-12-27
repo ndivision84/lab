@@ -13,7 +13,7 @@ LevelSpec makeLevel51() {
     s.player_color = TextRenderer::BRIGHT_MAGENTA;
     s.algo = 30;
     s.algo_name = "Archipelago / Islands";
-    s.algo_desc = "Islands (diamond patches) connected by narrow channels; region flood + connectivity fix.";
+    s.algo_desc = "The grid is partitioned into N islands via Manhattan Voronoi; each island is carved as an open blob (Manhattan radius <= R). Islands connected by narrow channels.";
     s.algo_formula = "E = islands(V) + channels + fix";
     return s;
 }
