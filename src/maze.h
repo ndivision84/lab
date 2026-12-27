@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
+#include <cmath>
 
 class Maze {
 public:
@@ -66,6 +67,7 @@ private:
     unsigned rng_state_ = 1;
     LevelSpec spec_;
     bool bridge_[ROWS][COLS] = {};
+    bool mask_[ROWS][COLS] = {};
     int  last_dx_ = 0, last_dy_ = 0;
 
     unsigned rng() {
@@ -100,6 +102,9 @@ private:
     void genVoronoi();
     void ensureConnectivity();
     void applyShape(int shape);
+    void computeShapeMask(int shape);
+    void genMultiStartPrimSeeds(int n, const int* cs, const int* rs);
+    void forceCenterBridge();
     void genVerticalSidewinder();
     void genGrowingTreeOldest();
     void genGrowingTreeMixed();
@@ -156,6 +161,19 @@ inline void Maze::generate(const LevelSpec& spec) {
     player_col_ = start_col_;
     player_row_ = start_row_;
 
+    computeShapeMask(spec.shape);
+    if (spec.shape != 0 && !mask_[start_row_][start_col_]) {
+        int cx = (COLS - 1) / 2;
+        int cy = (ROWS - 1) / 2;
+        bool found = false;
+        if (mask_[cy][cx]) { start_col_ = cx; start_row_ = cy; found = true; }
+        for (int r = 1; r < ROWS - 1 && !found; r += 2)
+            for (int c = 1; c < COLS - 1 && !found; c += 2)
+                if (mask_[r][c]) { start_col_ = c; start_row_ = r; found = true; }
+        player_col_ = start_col_;
+        player_row_ = start_row_;
+    }
+
     switch (spec.algo) {
         case 1: genPrim(); break;
         case 2: genKruskal(); break;
@@ -185,7 +203,10 @@ inline void Maze::generate(const LevelSpec& spec) {
         case 26: genSerpentine(); break;
         case 27: genMondrian(); break;
         case 28: genSymmetricMirror(); break;
-        case 29: genMultiStartPrim(); break;
+        case 29:
+            if (spec.n_seeds > 0) genMultiStartPrimSeeds(spec.n_seeds, spec.seed_c, spec.seed_r);
+            else genMultiStartPrim();
+            break;
         case 30: genArchipelago(); break;
         case 31: genChamberedTree(); break;
         case 32: genBridgedBraid(); break;
@@ -197,6 +218,7 @@ inline void Maze::generate(const LevelSpec& spec) {
 
     addLoops(loops_);
     applyShape(spec.shape);
+    if (spec.center_bridge) forceCenterBridge();
     placeKeyAndExit();
     placeArtifacts();
     computeOptimal();
@@ -1162,6 +1184,7 @@ inline void Maze::ensureConnectivity() {
 
     for (int r = 1; r < ROWS - 1; r += 2) {
         for (int c = 1; c < COLS - 1; c += 2) {
+            if (!mask_[r][c]) continue;
             if (wall_[r][c] || comp[r][c] != -1) continue;
             int head = 0, tail = 0;
             qc[tail] = c; qr[tail] = r; tail++;
@@ -1171,7 +1194,9 @@ inline void Maze::ensureConnectivity() {
                 for (int k = 0; k < 4; k++) {
                     int nc = cc + dc[k], nr = rr + dr[k];
                     if (nc <= 0 || nc >= COLS - 1 || nr <= 0 || nr >= ROWS - 1) continue;
+                    if (!mask_[nr][nc]) continue;
                     if (wall_[nr][nc]) continue;
+                    if (!mask_[(rr + nr) / 2][(cc + nc) / 2]) continue;
                     if (wall_[(rr + nr) / 2][(cc + nc) / 2]) continue;
                     if (comp[nr][nc] != -1) continue;
                     comp[nr][nc] = cid;
@@ -1182,8 +1207,23 @@ inline void Maze::ensureConnectivity() {
         }
     }
 
+    if (cid == 0) return;
     int start_cid = comp[start_row_][start_col_];
-    if (start_cid < 0) return;
+    if (start_cid < 0) {
+        for (int r = 1; r < ROWS - 1; r += 2) {
+            bool found = false;
+            for (int c = 1; c < COLS - 1; c += 2) {
+                if (mask_[r][c] && !wall_[r][c] && comp[r][c] >= 0) {
+                    start_col_ = c; start_row_ = r;
+                    player_col_ = c; player_row_ = r;
+                    start_cid = comp[r][c];
+                    found = true; break;
+                }
+            }
+            if (found) break;
+        }
+        if (start_cid < 0) return;
+    }
 
     for (int id = 0; id < cid; id++) {
         if (id == start_cid) continue;
@@ -1201,6 +1241,7 @@ inline void Maze::ensureConnectivity() {
             int step = (c2 > cc) ? 2 : -2;
             int nc = cc + step;
             if (nc <= 0 || nc >= COLS - 1) break;
+            if (!mask_[rr][nc] || !mask_[rr][cc + step / 2]) break;
             wall_[rr][cc + step / 2] = false;
             wall_[rr][nc] = false;
             cc = nc;
@@ -1209,6 +1250,7 @@ inline void Maze::ensureConnectivity() {
             int step = (r2 > rr) ? 2 : -2;
             int nr = rr + step;
             if (nr <= 0 || nr >= ROWS - 1) break;
+            if (!mask_[nr][cc] || !mask_[rr + step / 2][cc]) break;
             wall_[rr + step / 2][cc] = false;
             wall_[nr][cc] = false;
             rr = nr;
@@ -1518,6 +1560,82 @@ inline void Maze::genMultiStartPrim() {
     ensureConnectivity();
 }
 
+inline void Maze::genMultiStartPrimSeeds(int n, const int* cs, const int* rs) {
+    bool in_maze[ROWS][COLS] = {};
+    struct Edge { int c1, r1, c2, r2; };
+    Edge frontier[ROWS * COLS];
+    int fn = 0;
+    static const int dc[4] = {0, 2, 0, -2};
+    static const int dr[4] = {-2, 0, 2, 0};
+
+    auto addSeed = [&](int c, int r) {
+        if (c <= 0 || c >= COLS - 1 || r <= 0 || r >= ROWS - 1) return;
+        if (!mask_[r][c]) return;
+        if (in_maze[r][c]) return;
+        in_maze[r][c] = true;
+        wall_[r][c] = false;
+        for (int k = 0; k < 4; k++) {
+            int nc = c + dc[k], nr = r + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 &&
+                !in_maze[nr][nc] && mask_[nr][nc])
+                frontier[fn++] = {c, r, nc, nr};
+        }
+    };
+
+    for (int i = 0; i < n; i++) addSeed(cs[i], rs[i]);
+    if (fn == 0) { genMultiStartPrim(); return; }
+
+    while (fn > 0) {
+        int idx = (int)(rng() % (unsigned)fn);
+        Edge e = frontier[idx];
+        frontier[idx] = frontier[--fn];
+        if (in_maze[e.r2][e.c2]) continue;
+        if (!mask_[e.r2][e.c2]) continue;
+        if (!mask_[(e.r1 + e.r2) / 2][(e.c1 + e.c2) / 2]) continue;
+        in_maze[e.r2][e.c2] = true;
+        wall_[e.r2][e.c2] = false;
+        wall_[(e.r1 + e.r2) / 2][(e.c1 + e.c2) / 2] = false;
+        for (int k = 0; k < 4; k++) {
+            int nc = e.c2 + dc[k], nr = e.r2 + dr[k];
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 &&
+                !in_maze[nr][nc] && mask_[nr][nc])
+                frontier[fn++] = {e.c2, e.r2, nc, nr};
+        }
+    }
+    ensureConnectivity();
+}
+
+inline void Maze::forceCenterBridge() {
+    int cy = (ROWS - 1) / 2;
+    int cx = (COLS - 1) / 2;
+    if (!mask_[cy][cx]) return;
+    bridge_[cy][cx] = true;
+    wall_[cy][cx] = false;
+    if (cy - 1 >= 0) wall_[cy - 1][cx] = false;
+    if (cy + 1 < ROWS) wall_[cy + 1][cx] = false;
+    if (cx - 1 >= 0) wall_[cy][cx - 1] = false;
+    if (cx + 1 < COLS) wall_[cy][cx + 1] = false;
+    if (cy - 2 >= 0) wall_[cy - 2][cx] = false;
+    if (cy + 2 < ROWS) wall_[cy + 2][cx] = false;
+    if (cx - 2 >= 0) wall_[cy][cx - 2] = false;
+    if (cx + 2 < COLS) wall_[cy][cx + 2] = false;
+
+    if (start_col_ == cx && start_row_ == cy) {
+        for (int r = 1; r < ROWS - 1; r += 2) {
+            bool moved = false;
+            for (int c = 1; c < COLS - 1; c += 2) {
+                if (mask_[r][c] && !bridge_[r][c] && (c != cx || r != cy)) {
+                    start_col_ = c; start_row_ = r;
+                    player_col_ = c; player_row_ = r;
+                    moved = true;
+                    break;
+                }
+            }
+            if (moved) break;
+        }
+    }
+}
+
 inline void Maze::genArchipelago() {
     const int N_ISLANDS = 6 + (int)(rng() % 3);
     int W = (COLS - 1) / 2, H = (ROWS - 1) / 2;
@@ -1638,8 +1756,12 @@ inline void Maze::genBridgedBraid() {
 }
 
 
-inline void Maze::applyShape(int shape) {
-    if (shape == 0) return;
+inline void Maze::computeShapeMask(int shape) {
+    if (shape == 0) {
+        for (int r = 0; r < ROWS; r++)
+            for (int c = 0; c < COLS; c++) mask_[r][c] = true;
+        return;
+    }
     int cx = (COLS - 1) / 2;
     int cy = (ROWS - 1) / 2;
     for (int r = 0; r < ROWS; r++) {
@@ -1665,10 +1787,47 @@ inline void Maze::applyShape(int shape) {
                 float y = (float)(cy - r) / 19.0f;
                 float t = x * x + y * y - 1.0f;
                 inside = (t * t * t - x * x * y * y * y <= 0.0f);
+            } else if (shape == 6) {
+                float dx = (float)(c - cx) / 39.0f;
+                float dy = (float)(r - cy) / 19.0f;
+                float theta = atan2f(dy, dx);
+                float rad = sqrtf(dx * dx + dy * dy);
+                float inner = 0.35f, outer = 0.95f;
+                float phi = theta + 1.5707963f;
+                float R = inner + (outer - inner) * (0.5f + 0.5f * cosf(5.0f * phi));
+                inside = (rad <= R);
+            } else if (shape == 7) {
+                int dx = abs(c - cx);
+                float width = (float)abs(r - cy) / 19.0f * 39.0f + 3.0f;
+                inside = (dx <= width);
+            } else if (shape == 8) {
+                inside = (abs(r - cy) <= 3 || abs(c - cx) <= 3);
             }
-            if (!inside) wall_[r][c] = true;
+            mask_[r][c] = inside;
         }
     }
+}
+
+inline void Maze::applyShape(int shape) {
+    if (shape == 0) return;
+    for (int r = 0; r < ROWS; r++)
+        for (int c = 0; c < COLS; c++)
+            if (!mask_[r][c]) wall_[r][c] = true;
+
+    if (!mask_[start_row_][start_col_]) {
+        int cx = (COLS - 1) / 2;
+        int cy = (ROWS - 1) / 2;
+        bool found = false;
+        if (mask_[cy][cx]) {
+            start_col_ = cx; start_row_ = cy; found = true;
+        }
+        for (int r = 1; r < ROWS - 1 && !found; r += 2)
+            for (int c = 1; c < COLS - 1 && !found; c += 2)
+                if (mask_[r][c]) { start_col_ = c; start_row_ = r; found = true; }
+        player_col_ = start_col_;
+        player_row_ = start_row_;
+    }
+    wall_[start_row_][start_col_] = false;
     ensureConnectivity();
 }
 

@@ -3,16 +3,23 @@
 LevelSpec makeLevel28() {
     LevelSpec s;
     s.id = 28;
-    s.name = "Sierpinski Vault";
-    s.intro_text = "Level 28 - Fractal Subdivision. Deterministic midpoints, one door per wall, rooms at leaves.";
+    s.name = "Freyja's Starry Crown";
+    s.intro_text = "Level 28 - Star. Multi-start Prim with 5 seeds at the star points.";
     s.loops = 0;
     s.training = false;
     s.seed_base = 0x28282828u;
     s.wall_color = TextRenderer::BRIGHT_CYAN;
-    s.player_color = TextRenderer::WHITE;
-    s.algo = 17;
-    s.algo_name = "Fractal (Sierpinski-style) Subdivision";
-    s.algo_desc = "Recursive subdivision with deterministic midpoints and one door per wall. Small regions become open rooms. Produces a fractal, Sierpinski-like pattern.";
-    s.algo_formula = "E = fractal_subdivide(rect),  one door per wall";
+    s.player_color = TextRenderer::BRIGHT_GREEN;
+    s.algo = 29;
+    s.algo_name = "Multi-start Prim";
+    s.algo_desc = "Several seed cells grow frontiers simultaneously; islands merge into one spanning tree.";
+    s.algo_formula = "E = MST(V) by multi-frontier Prim";
+    s.shape = 6;
+    s.n_seeds = 5;
+    s.seed_c[0] = 39; s.seed_r[0] = 3;
+    s.seed_c[1] = 55; s.seed_r[1] = 17;
+    s.seed_c[2] = 49; s.seed_r[2] = 25;
+    s.seed_c[3] = 29; s.seed_r[3] = 25;
+    s.seed_c[4] = 21; s.seed_r[4] = 17;
     return s;
 }
