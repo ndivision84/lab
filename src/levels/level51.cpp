@@ -15,5 +15,6 @@ LevelSpec makeLevel51() {
     s.algo_name = "Archipelago / Islands";
     s.algo_desc = "The grid is partitioned into N islands via Manhattan Voronoi; each island is carved as an open blob (Manhattan radius <= R). Islands connected by narrow channels.";
     s.algo_formula = "E = islands(V) + channels + fix";
+    s.series = 2;
     return s;
 }

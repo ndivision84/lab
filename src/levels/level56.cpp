@@ -14,5 +14,6 @@ LevelSpec makeLevel56() {
     s.algo_name = "Wilson";
     s.algo_desc = "For each unvisited cell, run a loop-erased random walk until it hits the growing tree. Produces a perfectly uniform, symmetric spanning tree with no directional bias.";
     s.algo_formula = "T = UST(V),  T = LERW(V)";
+    s.series = 2;
     return s;
 }

@@ -3,7 +3,7 @@
 LevelSpec makeLevel90() {
     LevelSpec s;
     s.id = 90;
-    s.name = "Mokosh's Woven Carpet";
+    s.name = "Isis's Woven Carpet";
     s.intro_text = "Level 90 - Fractal Holes. Fractal subdivision clipped to a Sierpinski-like carpet.";
     s.loops = 0;
     s.training = false;
@@ -15,5 +15,6 @@ LevelSpec makeLevel90() {
     s.algo_desc = "Recursive subdivision with deterministic midpoints and one door per wall. Small regions become open rooms. Produces a fractal, Sierpinski-like pattern.";
     s.algo_formula = "E = fractal_subdivide(rect),  one door per wall";
     s.shape = 11;
+    s.series = 3;
     return s;
 }

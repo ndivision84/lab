@@ -14,5 +14,6 @@ LevelSpec makeLevel27() {
     s.algo_name = "Weighted / Noisy Kruskal";
     s.algo_desc = "Kruskal with edge weights from smooth value noise. Walls in high-noise zones are carved first, producing long corridors there and dense areas elsewhere.";
     s.algo_formula = "E = MST_w(V),  w = value_noise(c,r)";
+    s.series = 1;
     return s;
 }

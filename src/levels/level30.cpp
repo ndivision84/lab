@@ -14,5 +14,6 @@ LevelSpec makeLevel30() {
     s.algo_name = "Weave";
     s.algo_desc = "Kruskal tree with loops, plus several 4-way crossing cells marked '+'. At a crossing you must go straight or reverse - turning is forbidden. Bridges cross over each other.";
     s.algo_formula = "E = T + R_K + weave crossings,  T = Kruskal(V)";
+    s.series = 1;
     return s;
 }

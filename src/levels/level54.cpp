@@ -3,7 +3,7 @@
 LevelSpec makeLevel54() {
     LevelSpec s;
     s.id = 54;
-    s.name = "Morana's Glass Hour";
+    s.name = "Heimdall's Glass Hour";
     s.intro_text = "Level 54 - Hourglass. Hunt-and-Kill clipped to an hourglass silhouette.";
     s.loops = 0;
     s.training = false;
@@ -15,5 +15,6 @@ LevelSpec makeLevel54() {
     s.algo_desc = "Random walk carves corridors until it hits a dead-end. Then the grid is scanned (top-left to bottom-right) for an unvisited cell adjacent to the visited region, and the walk resumes from there.";
     s.algo_formula = "T = DFS_walk(V) + hunt(V)";
     s.shape = 7;
+    s.series = 1;
     return s;
 }

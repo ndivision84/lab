@@ -3,7 +3,7 @@
 LevelSpec makeLevel70() {
     LevelSpec s;
     s.id = 70;
-    s.name = "Veles's Honeycomb";
+    s.name = "Hathor's Honeycomb";
     s.intro_text = "Level 70 - Hexagon. Voronoi rooms clipped to a hexagon silhouette.";
     s.loops = 0;
     s.training = false;
@@ -15,5 +15,6 @@ LevelSpec makeLevel70() {
     s.algo_desc = "Coarse cells are assigned to the nearest random seed (Manhattan Voronoi). Each region is carved as an open room; rooms are connected by doors from a Kruskal MST on the region adjacency graph.";
     s.algo_formula = "E = regions(Voronoi) + MST(regions)";
     s.shape = 9;
+    s.series = 3;
     return s;
 }

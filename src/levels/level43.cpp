@@ -15,5 +15,6 @@ LevelSpec makeLevel43() {
     s.algo_name = "Randomized Kruskal";
     s.algo_desc = "Shuffle all internal walls. Then join two cells by removing a wall only if they belong to different union-find sets. Produces a noise-like perfect maze with uniform texture and no directional bias.";
     s.algo_formula = "E = MST(V) by union-find on shuffled walls";
+    s.series = 2;
     return s;
 }

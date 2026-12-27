@@ -3,7 +3,7 @@
 LevelSpec makeLevel80() {
     LevelSpec s;
     s.id = 80;
-    s.name = "Stribog's Spiral Band";
+    s.name = "Bastet's Spiral Band";
     s.intro_text = "Level 80 - Spiral Band. Spiral corridors clipped to an annular band.";
     s.loops = 0;
     s.training = false;
@@ -15,5 +15,6 @@ LevelSpec makeLevel80() {
     s.algo_desc = "All cells are visited in spiral order; consecutive cells are carved as a single winding corridor. Random branches are then opened between adjacent non-consecutive cells to add choices.";
     s.algo_formula = "E = spiral_path(V) + K branches";
     s.shape = 10;
+    s.series = 3;
     return s;
 }

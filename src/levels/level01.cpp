@@ -15,5 +15,6 @@ LevelSpec makeLevel01() {
     s.algo_desc = "DFS spanning tree on the LEFT HALF of the grid, then mirrored to the right. Full left-right symmetry around the midline. Fewer unique cells, but visually striking.";
     s.algo_formula = "E = mirror(DFS_tree(V/2))";
     s.shape = 1;
+    s.series = 1;
     return s;
 }

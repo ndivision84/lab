@@ -14,5 +14,6 @@ LevelSpec makeLevel31() {
     s.algo_name = "Voronoi rooms + doors";
     s.algo_desc = "Coarse cells are assigned to the nearest random seed (Manhattan Voronoi). Each region is carved as an open room; rooms are connected by doors from a Kruskal MST on the region adjacency graph.";
     s.algo_formula = "E = regions(Voronoi) + MST(regions)";
+    s.series = 2;
     return s;
 }

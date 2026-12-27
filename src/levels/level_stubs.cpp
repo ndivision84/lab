@@ -62,6 +62,21 @@ static int stubAlgoForId(int id) {
     return id % 33;
 }
 
+
+const char* seriesName(int s) {
+    if (s == 1) return "Norse";
+    if (s == 2) return "Slavic";
+    if (s == 3) return "Egyptian";
+    return "";
+}
+
+const char* seriesNameRu(int s) {
+    if (s == 1) return "Скандинавская";
+    if (s == 2) return "Славянская";
+    if (s == 3) return "Египетская";
+    return "";
+}
+
 LevelSpec makeLevelStub(int id) {
     if (id % 10 == 9) {
         LevelSpec s;

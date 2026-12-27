@@ -15,5 +15,6 @@ LevelSpec makeLevel50() {
     s.algo_name = "Multi-start Prim";
     s.algo_desc = "Randomized Prim but with K seed cells instead of one. All K frontiers expand simultaneously and merge. Produces visibly different growth than single-seed Prim.";
     s.algo_formula = "E = MST(V) by multi-frontier Prim";
+    s.series = 1;
     return s;
 }

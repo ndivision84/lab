@@ -3,7 +3,7 @@
 LevelSpec makeLevel48() {
     LevelSpec s;
     s.id = 48;
-    s.name = "Svetovid's Golden Ring";
+    s.name = "Kupala's Golden Ring";
     s.intro_text = "Level 48 - Ring. Circular Theta clipped to a frame with a central hole.";
     s.loops = 0;
     s.training = false;
@@ -15,5 +15,6 @@ LevelSpec makeLevel48() {
     s.algo_desc = "Concentric rectangular rings, each connected to the next by a SINGLE door. The door's side rotates (north, east, south, west) as rings go inward. Produces a spiral-like door flow.";
     s.algo_formula = "E = rings(V) + spiral doors";
     s.shape = 3;
+    s.series = 2;
     return s;
 }

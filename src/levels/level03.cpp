@@ -23,5 +23,6 @@ LevelSpec makeLevel03() {
     s.algo_name = "Comb";
     s.algo_desc = "Every row is carved as a long horizontal corridor. Sparse vertical doors connect adjacent rows at random columns. Looks like a comb: parallel corridors with rare cross-passages.";
     s.algo_formula = "E = corridors(V) + K vertical doors";
+    s.series = 2;
     return s;
 }

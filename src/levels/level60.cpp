@@ -3,7 +3,7 @@
 LevelSpec makeLevel60() {
     LevelSpec s;
     s.id = 60;
-    s.name = "Perun's Iron Cross";
+    s.name = "Sekhmet's Iron Cross";
     s.intro_text = "Level 60 - Cross. Weave with a forced central 4-way bridge.";
     s.loops = 0;
     s.training = false;
@@ -16,5 +16,6 @@ LevelSpec makeLevel60() {
     s.algo_formula = "E = T + R_K + weave crossings,  T = Kruskal(V)";
     s.shape = 8;
     s.center_bridge = true;
+    s.series = 3;
     return s;
 }

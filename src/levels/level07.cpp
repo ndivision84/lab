@@ -14,5 +14,6 @@ LevelSpec makeLevel07() {
     s.algo_name = "Growing Tree";
     s.algo_desc = "Maintain an active set of cells. Repeatedly pick a random active cell, carve to a random unvisited neighbor, add that neighbor to the set; cells with no unvisited neighbors are dropped. Produces a hybrid tree, between DFS (always-pick-latest) and Prim (random pick).";
     s.algo_formula = "E = T(V), T = growing tree (random pick)";
+    s.series = 1;
     return s;
 }

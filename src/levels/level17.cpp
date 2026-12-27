@@ -15,5 +15,6 @@ LevelSpec makeLevel17() {
     s.algo_desc = "Concentric rectangular rings, each connected to the next by a SINGLE door. The door's side rotates (north, east, south, west) as rings go inward. Produces a spiral-like door flow.";
     s.algo_formula = "E = rings(V) + spiral doors";
     s.shape = 2;
+    s.series = 2;
     return s;
 }

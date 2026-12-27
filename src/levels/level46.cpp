@@ -15,5 +15,6 @@ LevelSpec makeLevel46() {
     s.algo_name = "Growing Tree (mixed)";
     s.algo_desc = "Growing Tree with 50/50 choice between oldest (index 0) and latest (last) active cell. Hybrid between BFS wave and DFS dive - varied branch depth.";
     s.algo_formula = "E = T(V), T = growing tree (mixed pick)";
+    s.series = 1;
     return s;
 }

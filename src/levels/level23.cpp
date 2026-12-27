@@ -14,5 +14,6 @@ LevelSpec makeLevel23() {
     s.algo_name = "Eller's algorithm";
     s.algo_desc = "Row-by-row union-find maze. In each row, adjacent cells are merged left-to-right at random. Then each equivalence class in the row must connect downward at least once. The last row merges all remaining classes. No directional bias.";
     s.algo_formula = "E = row-by-row union-find,  T = tree(V)";
+    s.series = 2;
     return s;
 }

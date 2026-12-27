@@ -15,5 +15,6 @@ LevelSpec makeLevel47() {
     s.algo_name = "Serpentine (zigzag)";
     s.algo_desc = "A single boustrophedon (zigzag) corridor: rows carved left-to-right, then right-to-left, connected at the ends. K random cross doors add shortcuts.";
     s.algo_formula = "E = zigzag(V) + K cross doors";
+    s.series = 1;
     return s;
 }

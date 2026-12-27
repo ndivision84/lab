@@ -14,5 +14,6 @@ LevelSpec makeLevel57() {
     s.algo_name = "Spiral (Theta-inspired)";
     s.algo_desc = "All cells are visited in spiral order; consecutive cells are carved as a single winding corridor. Random branches are then opened between adjacent non-consecutive cells to add choices.";
     s.algo_formula = "E = spiral_path(V) + K branches";
+    s.series = 2;
     return s;
 }

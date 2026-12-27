@@ -14,6 +14,7 @@ struct LevelSpec {
     bool        final = false;
     bool        reserved = false;
     int         shape = 0;
+    int         series = 0;
     int         n_seeds = 0;
     int         seed_c[8] = {};
     int         seed_r[8] = {};
@@ -100,4 +101,6 @@ LevelSpec makeLevel55();
 LevelSpec makeLevelStub(int id);
 bool isReservedLevel(int id);
 const char* algoDescRu(int algo);
+const char* seriesName(int s);
+const char* seriesNameRu(int s);
 LevelSpec makeLevel(int id);

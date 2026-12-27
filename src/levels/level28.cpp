@@ -21,5 +21,6 @@ LevelSpec makeLevel28() {
     s.seed_c[2] = 49; s.seed_r[2] = 25;
     s.seed_c[3] = 29; s.seed_r[3] = 25;
     s.seed_c[4] = 21; s.seed_r[4] = 17;
+    s.series = 1;
     return s;
 }

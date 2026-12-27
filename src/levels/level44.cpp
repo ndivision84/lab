@@ -3,7 +3,7 @@
 LevelSpec makeLevel44() {
     LevelSpec s;
     s.id = 44;
-    s.name = "Sacred Sanctum";
+    s.name = "Osiris's Sacred Sanctum";
     s.intro_text = "Level 44 - Wilson. Loop-erased random walk spanning tree.";
     s.loops = 0;
     s.training = false;
@@ -14,5 +14,6 @@ LevelSpec makeLevel44() {
     s.algo_name = "Wilson";
     s.algo_desc = "For each unvisited cell, run a loop-erased random walk until it hits the growing tree. Produces a perfectly uniform, symmetric spanning tree with no directional bias.";
     s.algo_formula = "T = UST(V),  T = LERW(V)";
+    s.series = 3;
     return s;
 }

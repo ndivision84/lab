@@ -15,5 +15,6 @@ LevelSpec makeLevel38() {
     s.algo_desc = "Row by row: in each row, carve east with some probability; otherwise close the current run and carve north at a random cell of the run. Top row always carves east. Produces layered horizontal corridors with sparse northern doors.";
     s.algo_formula = "E = span(V) by row runs + north connections";
     s.shape = 4;
+    s.series = 2;
     return s;
 }

@@ -26,7 +26,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.18.7";
+constexpr const char* kVersion      = "0.18.8";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -752,6 +752,18 @@ int printWrappedCp866(TextRenderer& tr, int x, int y, int max_w, const char* utf
     return cy;
 }
 
+void countSeries(Users& users, int series, int& done, int& total) {
+    done = 0; total = 0;
+    for (int id = 0; id < 100; id++) {
+        if (id % 10 == 9 && id > 0) continue;
+        LevelSpec sp = makeLevel(id);
+        if (sp.series == series && series != 0) {
+            total++;
+            if (users.isCompleted(id)) done++;
+        }
+    }
+}
+
 void drawInfoOverlay(AppState* st) {
     const int X0 = 2, X1 = 77;
     const int Y0 = 8, Y1 = 33;
@@ -792,6 +804,22 @@ void drawInfoOverlay(AppState* st) {
     char nbuf[96];
     std::snprintf(nbuf, sizeof(nbuf), "%s", sp.name.c_str());
     st->text.print(x, y, nbuf, TextRenderer::WHITE);
+    y++;
+
+    if (sp.series != 0) {
+        int done, total;
+        countSeries(st->users, sp.series, done, total);
+        char sbuf[96];
+        if (lang == 0) {
+            std::snprintf(sbuf, sizeof(sbuf), "Series: %s (%d/%d)",
+                          seriesName(sp.series), done, total);
+            st->text.print(x, y, sbuf, TextRenderer::BRIGHT_CYAN);
+        } else {
+            std::snprintf(sbuf, sizeof(sbuf), "Серия: %s (%d/%d)",
+                          seriesNameRu(sp.series), done, total);
+            st->text.printCp866(x, y, sbuf, TextRenderer::BRIGHT_CYAN);
+        }
+    }
     y += 2;
 
     char abuf[256];
@@ -900,6 +928,22 @@ void drawComplete(AppState* st) {
     std::snprintf(m3, sizeof(m3), "ENTER: next  T: Top10  Q: quit  ESC: title");
     std::snprintf(m4, sizeof(m4), "Hero: %s", st->hero_name.c_str());
 
+    bool series_collected = false;
+    char sline[96];
+    if (st->level_spec.series != 0) {
+        int done, total;
+        countSeries(st->users, st->level_spec.series, done, total);
+        if (done == total && total > 0) {
+            series_collected = true;
+            if (st->lang == 0)
+                std::snprintf(sline, sizeof(sline), "SERIES COLLECTED: %s (%d/%d)!",
+                              seriesName(st->level_spec.series), done, total);
+            else
+                std::snprintf(sline, sizeof(sline), "СЕРИЯ СОБРАНА: %s (%d/%d)!",
+                              seriesNameRu(st->level_spec.series), done, total);
+        }
+    }
+
     DialogLine lines[] = {
         {m1, TextRenderer::YELLOW},
         {m2, TextRenderer::WHITE},
@@ -908,6 +952,14 @@ void drawComplete(AppState* st) {
         {m3, TextRenderer::DARK_GRAY},
     };
     drawDialog(st->text, 40, 20, lines, 5, TextRenderer::YELLOW);
+
+    if (series_collected) {
+        int sx = (80 - (int)std::strlen(sline)) / 2;
+        if (st->lang == 0)
+            st->text.print(sx, 26, sline, TextRenderer::YELLOW);
+        else
+            st->text.printCp866(sx, 26, sline, TextRenderer::YELLOW);
+    }
 
     if (st->show_top10) drawTopOverlay(st->text, st->top10);
     st->text.endFrame();
