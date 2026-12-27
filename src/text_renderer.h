@@ -34,6 +34,8 @@ public:
     void beginFrame();
     void putCharCP(int col, int row, uint16_t code, uint8_t color);
     void putChar(int col, int row, char ch, uint8_t color);
+    void setStyle(int s) { style_ = s; }
+    int getStyle() const { return style_; }
     void putBox(int col, int row, uint8_t mask, uint8_t color);
     void fillCell(int col, int row, uint8_t color);
     void print(int col, int row, const char* str, uint8_t color);
@@ -48,6 +50,7 @@ private:
     SDL_Texture*  atlas_    = nullptr;
     int window_w_ = 0;
     int window_h_ = 0;
+    int style_ = 0;
 
     bool buildAtlas();
     void putSlot(int col, int row, int slot, uint8_t color);
@@ -140,7 +143,7 @@ inline void TextRenderer::beginFrame() {
 inline void TextRenderer::putSlot(int col, int row, int slot, uint8_t color) {
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
     if (!atlas_) return;
-    if (slot < 0 || slot >= 528) return;
+    if (slot < 0 || slot >= 1024) return;
 
     int sc = slot % ATLAS_COLS;
     int sr = slot / ATLAS_COLS;
@@ -161,7 +164,15 @@ inline void TextRenderer::putCharCP(int col, int row, uint16_t code, uint8_t col
 }
 
 inline void TextRenderer::putChar(int col, int row, char ch, uint8_t color) {
-    putCharCP(col, row, (uint16_t)(uint8_t)ch, color);
+    uint8_t code = (uint8_t)ch;
+    if (style_ == 2 && code < 128) {
+        uint8_t pc = ASCII_TO_PETSCII[code];
+        putSlot(col, row, SLOT_PETSCII + pc, color);
+    } else if (style_ == 1) {
+        putSlot(col, row, 256 + code, color);
+    } else {
+        putSlot(col, row, (int)code, color);
+    }
 }
 
 inline void TextRenderer::putBox(int col, int row, uint8_t mask, uint8_t color) {

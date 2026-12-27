@@ -26,7 +26,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.18.9";
+constexpr const char* kVersion      = "0.18.10";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -87,6 +87,7 @@ struct AppState {
     int           save_list_sel = 0;
     std::vector<Record> top10;
     int           lang = 0;
+    int           style = 0;
 
 };
 
@@ -525,6 +526,10 @@ void drawTitle(AppState* st) {
     st->text.print((80 - (int)std::strlen(prompt)) / 2, 26, prompt, TextRenderer::YELLOW);
 
     const char* load_hint = "[L] Load  [M] Map  [U] Users  [Q] Quit";
+    static const char* style_names[3] = { "CP437", "CP866", "PETSCII" };
+    char style_line[64];
+    std::snprintf(style_line, sizeof(style_line), "Style: %s  [F] cycle", style_names[st->style % 3]);
+    st->text.print((80 - (int)std::strlen(style_line)) / 2, 31, style_line, TextRenderer::LIGHT_GRAY);
     st->text.print((80 - (int)std::strlen(load_hint)) / 2, 29, load_hint, TextRenderer::DARK_GRAY);
 
     char footer[64];
@@ -1096,6 +1101,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
 
     if (!state->text.init(state->renderer, kWindowWidth, kWindowHeight)) {
         std::fprintf(stderr, "TextRenderer init failed: %s\n", SDL_GetError());
+    state->text.setStyle(state->style);
         delete state; SDL_Quit();
         return SDL_APP_FAILURE;
     }
@@ -1180,6 +1186,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
         case GameState::TITLE:
             if (key == SDLK_ESCAPE || key == SDLK_Q) return SDL_APP_SUCCESS;
             if (key == SDLK_T) { state->timer_on = !state->timer_on; break; }
+            if (key == SDLK_F) { state->style = (state->style + 1) % 3; state->text.setStyle(state->style); break; }
             if (key == SDLK_U) {
                 state->profile_sel = state->users.currentIndex();
                 state->new_user_mode = false;
