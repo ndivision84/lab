@@ -59,5 +59,8 @@ LevelSpec makeLevel(int id) {
         if (id == 98) return makeLevel98();
     if (id == 54) return makeLevel54();
     if (id == 60) return makeLevel60();
+    if (id == 70) return makeLevel70();
+    if (id == 80) return makeLevel80();
+    if (id == 90) return makeLevel90();
     return makeLevelStub(id);
 }

@@ -1802,6 +1802,35 @@ inline void Maze::computeShapeMask(int shape) {
                 inside = (dx <= width);
             } else if (shape == 8) {
                 inside = (abs(r - cy) <= 3 || abs(c - cx) <= 3);
+            } else if (shape == 9) {
+                int dx = abs(c - cx);
+                int dy = abs(r - cy);
+                const int flat = 5;
+                if (dy <= flat) inside = (dx <= 19);
+                else {
+                    int over = dy - flat;
+                    int limit = 19 - over * 4;
+                    inside = (dx <= limit);
+                }
+            } else if (shape == 10) {
+                float dxf = (float)(c - cx) / 39.0f;
+                float dyf = (float)(r - cy) / 19.0f;
+                float rad = sqrtf(dxf * dxf + dyf * dyf);
+                float theta = atan2f(dyf, dxf);
+                if (theta < 0) theta += 6.2831853f;
+                bool in_annulus = (rad >= 0.30f && rad <= 0.95f);
+                bool in_gap = (theta > 1.2f && theta < 1.9f);
+                inside = in_annulus && !in_gap;
+            } else if (shape == 11) {
+                int lc = c / 2;
+                int lr = r / 2;
+                int x = lc, y = lr;
+                bool in_hole = false;
+                for (int level = 0; level < 2; level++) {
+                    if ((x % 3 == 1) && (y % 3 == 1)) { in_hole = true; break; }
+                    x /= 3; y /= 3;
+                }
+                inside = !in_hole;
             }
             mask_[r][c] = inside;
         }
