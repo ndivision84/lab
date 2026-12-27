@@ -4,16 +4,16 @@ LevelSpec makeLevel38() {
     LevelSpec s;
     s.id = 38;
     s.name = "Perun's Iron Pyramid";
-    s.intro_text = "Level 38 - Pyramid. Binary Tree clipped to a triangle.";
+    s.intro_text = "Level 38 - Pyramid. Sidewinder clipped to a triangle.";
     s.loops = 0;
     s.training = false;
     s.seed_base = 0x38383838u;
     s.wall_color = TextRenderer::YELLOW;
     s.player_color = TextRenderer::BRIGHT_CYAN;
-    s.algo = 13;
-    s.algo_name = "Binary Tree";
-    s.algo_desc = "Each cell randomly opens either its north or west wall (with boundary cells forced). Produces a perfect maze with a strong diagonal bias: all corridors tend to flow toward the top-left corner.";
-    s.algo_formula = "E = {(c,r): N or W open},  T = tree(V)";
+    s.algo = 3;
+    s.algo_name = "Sidewinder";
+    s.algo_desc = "Row-by-row horizontal runs with sparse northern doors; layered corridors.";
+    s.algo_formula = "E = span(V) by row runs + north connections";
     s.shape = 4;
     return s;
 }
