@@ -4,7 +4,7 @@ LevelSpec makeLevel58() {
     LevelSpec s;
     s.id = 58;
     s.name = "Interwoven Temple";
-    s.intro_text = "Level 39 - Weave. Crossings where you must continue straight (no turn).";
+    s.intro_text = "Level 58 - Weave. Crossings where you must continue straight (no turn).";
     s.intro_art = "  +---+\n  |   |\n  +---+";
     s.loops = 2;
     s.training = false;

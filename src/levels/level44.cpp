@@ -4,7 +4,7 @@ LevelSpec makeLevel44() {
     LevelSpec s;
     s.id = 44;
     s.name = "Sacred Sanctum";
-    s.intro_text = "Level 09 - Wilson. Loop-erased random walk spanning tree.";
+    s.intro_text = "Level 44 - Wilson. Loop-erased random walk spanning tree.";
     s.loops = 0;
     s.training = false;
     s.seed_base = 0x44444444u;
