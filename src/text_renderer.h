@@ -1,11 +1,25 @@
 #pragma once
 #include <SDL3/SDL.h>
 #include <cstdint>
+#include <cstring>
+#include <string>
+#include <vector>
+#include "fonts/terminus_8x16_cp437.h"
+#include "fonts/terminus_8x16_cp866.h"
+#include "utf8_conv.h"
 
 class TextRenderer {
 public:
     static constexpr int COLS = 80;
     static constexpr int ROWS = 40;
+
+    static constexpr int ATLAS_COLS = 32;
+    static constexpr int ATLAS_ROWS = 32;
+    static constexpr int ATLAS_W = ATLAS_COLS * 8;
+    static constexpr int ATLAS_H = ATLAS_ROWS * 16;
+
+    // slot layout: 0..255 CP437, 256..511 CP866, 512..527 boxes (mask 0..15)
+    static constexpr int SLOT_BOX = 512;
 
     enum Color : uint8_t {
         BLACK = 0, BLUE, GREEN, CYAN, RED, MAGENTA, BROWN, LIGHT_GRAY,
@@ -16,10 +30,12 @@ public:
     bool init(SDL_Renderer* renderer, int window_w, int window_h);
     void shutdown();
     void beginFrame();
+    void putCharCP(int col, int row, uint16_t code, uint8_t color);
     void putChar(int col, int row, char ch, uint8_t color);
     void putBox(int col, int row, uint8_t mask, uint8_t color);
     void fillCell(int col, int row, uint8_t color);
     void print(int col, int row, const char* str, uint8_t color);
+    void printCp866(int col, int row, const char* utf8, uint8_t color);
     void endFrame();
 
     static SDL_Color vgaColor(uint8_t index);
@@ -56,57 +72,47 @@ inline SDL_Color TextRenderer::vgaColor(uint8_t index) {
 }
 
 inline bool TextRenderer::buildAtlas() {
-    constexpr int ATLAS_W = 128;
-    constexpr int ATLAS_H = 128;
-
     atlas_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_RGBA8888,
-                               SDL_TEXTUREACCESS_TARGET, ATLAS_W, ATLAS_H);
+                               SDL_TEXTUREACCESS_STATIC, ATLAS_W, ATLAS_H);
     if (!atlas_) return false;
 
-    SDL_Texture* prev_target = SDL_GetRenderTarget(renderer_);
-    if (!SDL_SetRenderTarget(renderer_, atlas_)) {
-        SDL_DestroyTexture(atlas_);
-        atlas_ = nullptr;
-        return false;
-    }
+    std::vector<uint32_t> pixels(ATLAS_W * ATLAS_H, 0);
 
-    SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 0);
-    SDL_RenderClear(renderer_);
+    auto plot = [&](int x, int y) {
+        if (x < 0 || x >= ATLAS_W || y < 0 || y >= ATLAS_H) return;
+        pixels[y * ATLAS_W + x] = 0xFFFFFFFFu;
+    };
 
-    SDL_SetRenderScale(renderer_, 1.0f, 2.0f);
-    SDL_SetRenderDrawColor(renderer_, 255, 255, 255, 255);
-    for (int i = 0; i < 95; i++) {
-        char ch = (char)(32 + i);
-        int col = i % 16;
-        int row = i / 16;
-        char buf[2] = {ch, '\0'};
-        SDL_RenderDebugText(renderer_, (float)(col * 8), (float)(row * 8), buf);
-    }
+    auto drawGlyph = [&](int slot, const uint8_t* glyph) {
+        int sc = slot % ATLAS_COLS;
+        int sr = slot / ATLAS_COLS;
+        for (int row = 0; row < 16; row++) {
+            uint8_t bits = glyph[row];
+            for (int px = 0; px < 8; px++)
+                if (bits & (0x80 >> px)) plot(sc * 8 + px, sr * 16 + row);
+        }
+    };
 
-    SDL_SetRenderScale(renderer_, 1.0f, 1.0f);
-    SDL_SetRenderDrawColor(renderer_, 255, 255, 255, 255);
+    for (int i = 0; i < 256; i++) drawGlyph(i, terminus_cp437[i]);
+    for (int i = 0; i < 256; i++) drawGlyph(256 + i, terminus_cp866[i]);
 
     for (int mask = 0; mask < 16; mask++) {
-        int slot = 95 + mask;
-        int s_col = slot % 16;
-        int s_row = slot / 16;
-        int px = s_col * 8;
-        int py = s_row * 16;
-
+        int slot = SLOT_BOX + mask;
+        int sc = slot % ATLAS_COLS;
+        int sr = slot / ATLAS_COLS;
         auto fill = [&](int x, int y, int w, int h) {
-            SDL_FRect r{(float)(px + x), (float)(py + y), (float)w, (float)h};
-            SDL_RenderFillRect(renderer_, &r);
+            for (int yy = y; yy < y + h; yy++)
+                for (int xx = x; xx < x + w; xx++)
+                    plot(sc * 8 + xx, sr * 16 + yy);
         };
-
         if (mask & 1) fill(3, 0, 2, 9);
         if (mask & 2) fill(3, 7, 2, 9);
         if (mask & 4) fill(3, 7, 5, 2);
         if (mask & 8) fill(0, 7, 5, 2);
     }
 
-    SDL_SetRenderTarget(renderer_, prev_target);
+    SDL_UpdateTexture(atlas_, NULL, pixels.data(), ATLAS_W * 4);
     SDL_SetTextureBlendMode(atlas_, SDL_BLENDMODE_BLEND);
-
     return true;
 }
 
@@ -129,26 +135,31 @@ inline void TextRenderer::beginFrame() {
 inline void TextRenderer::putSlot(int col, int row, int slot, uint8_t color) {
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
     if (!atlas_) return;
-    if (slot < 0 || slot >= 128) return;
+    if (slot < 0 || slot >= 528) return;
 
-    int src_col = slot % 16;
-    int src_row = slot / 16;
+    int sc = slot % ATLAS_COLS;
+    int sr = slot / ATLAS_COLS;
 
-    SDL_FRect srcRect{(float)(src_col * 8), (float)(src_row * 16), 8.0f, 16.0f};
-    SDL_FRect dstRect{(float)(col * 8),     (float)(row * 16),     8.0f, 16.0f};
+    SDL_FRect srcRect{(float)(sc * 8), (float)(sr * 16), 8.0f, 16.0f};
+    SDL_FRect dstRect{(float)(col * 8), (float)(row * 16), 8.0f, 16.0f};
 
     SDL_Color c = vgaColor(color);
     SDL_SetTextureColorMod(atlas_, c.r, c.g, c.b);
     SDL_RenderTexture(renderer_, atlas_, &srcRect, &dstRect);
 }
 
+inline void TextRenderer::putCharCP(int col, int row, uint16_t code, uint8_t color) {
+    if (code < 0x100) putSlot(col, row, (int)code, color);
+    else if (code < 0x200) putSlot(col, row, 256 + (code - 0x100), color);
+    else putSlot(col, row, 0x3F, color);
+}
+
 inline void TextRenderer::putChar(int col, int row, char ch, uint8_t color) {
-    if (ch < 32 || ch >= 127) return;
-    putSlot(col, row, (int)ch - 32, color);
+    putCharCP(col, row, (uint16_t)(uint8_t)ch, color);
 }
 
 inline void TextRenderer::putBox(int col, int row, uint8_t mask, uint8_t color) {
-    putSlot(col, row, 95 + (mask & 0x0F), color);
+    putSlot(col, row, SLOT_BOX + (mask & 0x0F), color);
 }
 
 inline void TextRenderer::fillCell(int col, int row, uint8_t color) {
@@ -163,6 +174,13 @@ inline void TextRenderer::fillCell(int col, int row, uint8_t color) {
 inline void TextRenderer::print(int col, int row, const char* str, uint8_t color) {
     if (!str) return;
     for (int i = 0; str[i] != '\0'; i++) putChar(col + i, row, str[i], color);
+}
+
+inline void TextRenderer::printCp866(int col, int row, const char* utf8, uint8_t color) {
+    if (!utf8) return;
+    std::string cp = utf8ToCp866(utf8);
+    for (size_t i = 0; i < cp.size(); i++)
+        putCharCP(col + (int)i, row, (uint16_t)(0x100 + (uint8_t)cp[i]), color);
 }
 
 inline void TextRenderer::endFrame() {

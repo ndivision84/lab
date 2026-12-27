@@ -99,4 +99,5 @@ LevelSpec makeLevel90();
 LevelSpec makeLevel55();
 LevelSpec makeLevelStub(int id);
 bool isReservedLevel(int id);
+const char* algoDescRu(int algo);
 LevelSpec makeLevel(int id);

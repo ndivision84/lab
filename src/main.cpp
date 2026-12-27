@@ -17,6 +17,7 @@
 
 #include "text_renderer.h"
 #include "maze.h"
+#include "utf8_conv.h"
 #include "users.h"
 #include "levels/level.h"
 
@@ -25,7 +26,7 @@ namespace {
 constexpr int         kWindowWidth  = 960;
 constexpr int         kWindowHeight = 640;
 constexpr const char* kWindowTitle  = "Labirint";
-constexpr const char* kVersion      = "0.18.5";
+constexpr const char* kVersion      = "0.18.7";
 constexpr const char* kTopFile      = "top10.txt";
 constexpr const char* kSavesDir     = "saves";
 constexpr int         kMaxSelectableLevel = 99;
@@ -85,6 +86,8 @@ struct AppState {
     std::vector<std::string> save_list;
     int           save_list_sel = 0;
     std::vector<Record> top10;
+    int           lang = 0;
+
 };
 
 // --- CRC32 + XOR + hex ---
@@ -706,6 +709,49 @@ int printWrapped(TextRenderer& tr, int x, int y, int max_w, const char* text, ui
     return cy;
 }
 
+int printWrappedCp866(TextRenderer& tr, int x, int y, int max_w, const char* utf8, uint8_t color) {
+    if (!utf8 || !*utf8) return y;
+    std::string cp = utf8ToCp866(utf8);
+    std::string line, word;
+    auto flushWord = [&](int& cy) {
+        if (word.empty()) return;
+        if ((int)line.size() + (line.empty() ? 0 : 1) + (int)word.size() > max_w) {
+            if (!line.empty()) {
+                for (int i = 0; i < (int)line.size(); i++)
+                    tr.putCharCP(x + i, cy, (uint16_t)(0x100 + (uint8_t)line[i]), color);
+                cy++;
+            }
+            line = word;
+        } else {
+            if (!line.empty()) line += " ";
+            line += word;
+        }
+        word.clear();
+    };
+    int cy = y;
+    for (size_t i = 0; i < cp.size(); i++) {
+        char c = cp[i];
+        if (c == ' ' || c == '\n') {
+            flushWord(cy);
+            if (c == '\n' && !line.empty()) {
+                for (int j = 0; j < (int)line.size(); j++)
+                    tr.putCharCP(x + j, cy, (uint16_t)(0x100 + (uint8_t)line[j]), color);
+                cy++;
+                line.clear();
+            }
+        } else {
+            word += c;
+        }
+    }
+    flushWord(cy);
+    if (!line.empty()) {
+        for (int j = 0; j < (int)line.size(); j++)
+            tr.putCharCP(x + j, cy, (uint16_t)(0x100 + (uint8_t)line[j]), color);
+        cy++;
+    }
+    return cy;
+}
+
 void drawInfoOverlay(AppState* st) {
     const int X0 = 2, X1 = 77;
     const int Y0 = 8, Y1 = 33;
@@ -715,47 +761,81 @@ void drawInfoOverlay(AppState* st) {
             st->text.fillCell(c, r, TextRenderer::BLACK);
 
     for (int c = X0; c <= X1; c++) {
-        uint8_t mt = (c == X0) ? (2|4) : (c == X1) ? (2|8) : (4|8);
-        uint8_t mb = (c == X0) ? (1|4) : (c == X1) ? (1|8) : (4|8);
-        st->text.putBox(c, Y0, mt, TextRenderer::BRIGHT_CYAN);
-        st->text.putBox(c, Y1, mb, TextRenderer::BRIGHT_CYAN);
+        uint8_t mt_ = (c == X0) ? (2|4) : (c == X1) ? (2|8) : (4|8);
+        uint8_t mb_ = (c == X0) ? (1|4) : (c == X1) ? (1|8) : (4|8);
+        st->text.putBox(c, Y0, mt_, TextRenderer::BRIGHT_CYAN);
+        st->text.putBox(c, Y1, mb_, TextRenderer::BRIGHT_CYAN);
     }
     for (int r = Y0 + 1; r < Y1; r++) {
         st->text.putBox(X0, r, 1|2, TextRenderer::BRIGHT_CYAN);
         st->text.putBox(X1, r, 1|2, TextRenderer::BRIGHT_CYAN);
     }
 
-    const char* title = " ALGORITHM INFO ";
-    int tw = (int)std::strlen(title);
-    st->text.print(X0 + (X1 - X0 - tw) / 2, Y0, title, TextRenderer::YELLOW);
+    int lang = st->lang;
+    char tab[24];
+
+    if (lang == 0) {
+        std::snprintf(tab, sizeof(tab), " LEVEL %d ", st->level);
+        int tw = (int)std::strlen(tab);
+        st->text.print(X0 + (X1 - X0 - tw) / 2, Y0, tab, TextRenderer::YELLOW);
+    } else {
+        std::snprintf(tab, sizeof(tab), " УРОВЕНЬ %d ", st->level);
+        int tw = (int)std::strlen(tab);
+        st->text.printCp866(X0 + (X1 - X0 - tw) / 2, Y0, tab, TextRenderer::YELLOW);
+    }
 
     const LevelSpec& sp = st->level_spec;
     int x = X0 + 3;
     int w = X1 - X0 - 6;
     int y = Y0 + 2;
 
-    char buf[256];
-    std::snprintf(buf, sizeof(buf), "Level %d: %s", st->level, sp.name.c_str());
-    st->text.print(x, y, buf, TextRenderer::WHITE);
+    char nbuf[96];
+    std::snprintf(nbuf, sizeof(nbuf), "%s", sp.name.c_str());
+    st->text.print(x, y, nbuf, TextRenderer::WHITE);
     y += 2;
 
-    std::snprintf(buf, sizeof(buf), "Algorithm: %s", sp.algo_name.c_str());
-    st->text.print(x, y, buf, TextRenderer::BRIGHT_GREEN);
+    char abuf[256];
+    if (lang == 0) {
+        std::snprintf(abuf, sizeof(abuf), "Algorithm: %s", sp.algo_name.c_str());
+        st->text.print(x, y, abuf, TextRenderer::BRIGHT_GREEN);
+    } else {
+        std::snprintf(abuf, sizeof(abuf), "Алгоритм: %s", sp.algo_name.c_str());
+        st->text.printCp866(x, y, abuf, TextRenderer::BRIGHT_GREEN);
+    }
     y += 2;
 
-    st->text.print(x, y, "Description:", TextRenderer::YELLOW);
-    y++;
-    y = printWrapped(st->text, x, y, w, sp.algo_desc.c_str(), TextRenderer::WHITE);
+    if (lang == 0) {
+        st->text.print(x, y, "Description:", TextRenderer::YELLOW);
+        y++;
+        y = printWrapped(st->text, x, y, w, sp.algo_desc.c_str(), TextRenderer::WHITE);
+    } else {
+        st->text.printCp866(x, y, "Описание:", TextRenderer::YELLOW);
+        y++;
+        const char* ru = algoDescRu(sp.algo);
+        if (ru && ru[0])
+            y = printWrappedCp866(st->text, x, y, w, ru, TextRenderer::WHITE);
+        else
+            y = printWrapped(st->text, x, y, w, sp.algo_desc.c_str(), TextRenderer::WHITE);
+    }
     y++;
 
     if (!sp.algo_formula.empty()) {
-        st->text.print(x, y, "Formula:", TextRenderer::YELLOW);
+        if (lang == 0) {
+            st->text.print(x, y, "Formula:", TextRenderer::YELLOW);
+        } else {
+            st->text.printCp866(x, y, "Формула:", TextRenderer::YELLOW);
+        }
         y++;
         y = printWrapped(st->text, x, y, w, sp.algo_formula.c_str(), TextRenderer::BRIGHT_CYAN);
     }
 
-    const char* footer = "[i] or [ESC] to close";
-    st->text.print(X0 + (X1 - X0 - (int)std::strlen(footer)) / 2, Y1 - 1, footer, TextRenderer::DARK_GRAY);
+    if (lang == 0) {
+        const char* footer = "[E*] English  [R] Russian  [i/ESC] Close";
+        st->text.print(X0 + (X1 - X0 - (int)std::strlen(footer)) / 2, Y1 - 1, footer, TextRenderer::DARK_GRAY);
+    } else {
+        const char* footer = "[E] English  [R*] Russian  [i/ESC] Закрыть";
+        st->text.printCp866(X0 + (X1 - X0 - (int)std::strlen(footer)) / 2, Y1 - 1, footer, TextRenderer::DARK_GRAY);
+    }
 }
 
 void drawPlaying(AppState* st) {
@@ -993,7 +1073,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
     }
 
     if (state->show_info) {
-        if (key == SDLK_I || key == SDLK_ESCAPE) state->show_info = false;
+        if (key == SDLK_I || key == SDLK_ESCAPE) { state->show_info = false; return SDL_APP_CONTINUE; }
+        if (key == SDLK_E) { state->lang = 0; return SDL_APP_CONTINUE; }
+        if (key == SDLK_R) { state->lang = 1; return SDL_APP_CONTINUE; }
         return SDL_APP_CONTINUE;
     }
 
